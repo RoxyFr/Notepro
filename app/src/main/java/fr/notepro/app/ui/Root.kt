@@ -67,17 +67,20 @@ private val MENU = listOf(
     MenuEntry("Cahier de textes", Icons.AutoMirrored.Filled.MenuBook, "textbook/0", listOf("Contenu des cours" to "textbook/0", "Travail à faire" to "textbook/1")),
     MenuEntry("Travail à faire", Icons.AutoMirrored.Filled.Assignment, "homework"),
     MenuEntry("Notes", Icons.Default.Grade, "grades/0", listOf("Détail des notes" to "grades/0", "Par date" to "grades/1", "Moyennes" to "grades/2", "Évaluations à venir" to "evaluations")),
+    MenuEntry("Bulletins", Icons.Default.Description, "bulletins"),
     MenuEntry("Matières", Icons.Default.Category, "subjects"),
     MenuEntry("Absences", Icons.Default.EventBusy, "absences"),
     MenuEntry("Vie scolaire", Icons.Default.Groups, "schoollife/0", listOf("Récapitulatif" to "schoollife/0", "Punitions" to "schoollife/1", "Observations" to "schoollife/2", "Encouragements" to "schoollife/3")),
     MenuEntry("Agenda", Icons.Default.Event, "agenda"),
+    MenuEntry("Messagerie", Icons.Default.Forum, "messages"),
+    MenuEntry("Menu de la cantine", Icons.Default.Restaurant, "canteen"),
     MenuEntry("Informations", Icons.Default.Campaign, "infos"),
     MenuEntry("Personnalisation", Icons.Default.Tune, "admin", listOf(
         "Vue d'ensemble" to "admin", "Profil de l'élève" to "admin/profile", "Matières" to "admin/subjects",
         "Professeurs" to "admin/teachers", "Emploi du temps" to "admin/courses", "Devoirs et évaluations" to "admin/homework",
         "Notes" to "admin/grades", "Contenu des cours" to "admin/lessons", "Absences et vie scolaire" to "admin/events",
         
-        "Informations" to "admin/infos", "Agenda" to "admin/agenda",
+        "Informations" to "admin/infos", "Agenda" to "admin/agenda", "Bulletins" to "bulletins", "Menu de la cantine" to "canteen", "Messagerie" to "messages",
     )),
     MenuEntry("Paramètres", Icons.Default.Settings, "settings"),
 )
@@ -190,7 +193,7 @@ private fun DrawerContent(vm: AppViewModel, currentRoute: String, onNavigate: (S
                 if (entry.route == "infos") HorizontalDivider(Modifier.padding(vertical = 4.dp), color = CardBorder)
             }
             Spacer(Modifier.height(12.dp))
-            Text("Notepro 1.6 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+            Text("Notepro 1.7 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
             Spacer(Modifier.navigationBarsPadding())
         }
     }
@@ -221,6 +224,12 @@ private fun AppNavHost(controller: NavHostController) {
         composable("info/{id}", idArg) { InfoDetailScreen(it.arguments?.getLong("id") ?: 0) }
         composable("settings") { SettingsScreen() }
         composable("agenda") { AgendaScreen() }
+        composable("canteen") { CanteenScreen() }
+        composable("admin/canteen/{id}", idArg) { CanteenFormScreen(it.arguments?.getLong("id") ?: 0) }
+        composable("messages") { MessagesScreen() }
+        composable("messages/new") { NewConversationScreen() }
+        composable("conversation/{id}", idArg) { ConversationScreen(it.arguments?.getLong("id") ?: 0) }
+        composable("bulletins") { BulletinScreen() }
         composable("admin/agenda") { AdminAgendaScreen() }
         composable("admin/agenda/{id}", idArg) { AgendaFormScreen(it.arguments?.getLong("id") ?: 0) }
 

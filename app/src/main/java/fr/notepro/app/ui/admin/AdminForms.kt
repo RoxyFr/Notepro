@@ -400,6 +400,14 @@ fun EventFormScreen(id: Long, defaultType: Int) {
             else -> NpTextField(author, { author = it }, "Donné par (professeur, CPE…)", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
         }
         NpTextField(reason, { reason = it }, "Motif", keyboardOptions = capsKb)
+        if (type == EventType.ABSENCE || type == EventType.LATE) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Maladie", "Rendez-vous médical", "Raison familiale", "Transport", "Panne de réveil", "Convocation", "Non communiqué").forEach { r ->
+                    FilterChip(selected = reason == r, onClick = { reason = r }, label = { Text(r, fontSize = 12.sp) })
+                }
+            }
+        }
         if (type == EventType.ABSENCE || type == EventType.LATE) SwitchRow("Justifié", justified) { justified = it }
         NpTextField(comment, { comment = it }, "Commentaire", singleLine = false, minLines = 2, keyboardOptions = capsKb)
     }

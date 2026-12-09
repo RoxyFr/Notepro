@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android-1.6-3d8a5f?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.6">
+  <img src="https://img.shields.io/badge/Android-1.7-3d8a5f?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.7">
   <img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Jetpack Compose">
   <img src="https://img.shields.io/badge/D%C3%A9p%C3%B4t-Priv%C3%A9-555555?style=for-the-badge" alt="Dépôt privé">
 </p>
@@ -57,11 +57,17 @@ Uniquement ce qui fonctionne aujourd'hui. ✅ = disponible sur cette version.
 |---|---|:---:|
 | 🏠 Page d'accueil | Bandeau d'info, pense-bête, travail à faire, cours du jour, dernières notes, carnet, agenda | ✅ |
 | 📅 Emploi du temps | Navigation « < Demain > », groupe, salle, étiquettes (Prof. absent, Cours déplacé…), cours passés grisés | ✅ |
+| 🗂️ Vue semaine | Grille complète du lundi au vendredi (bouton en haut à droite) | ✅ |
 | 🔁 Semaines alternées | Semaine S1 / S2 ou A / B, au choix dans les paramètres | ✅ |
 | 📄 Export PDF | La semaine affichée enregistrée en PDF (bouton en bas à droite) | ✅ |
 | 📝 Notes | Par date ou par matière, moyennes, moyenne de classe, coefficients | ✅ |
 | 📚 Cahier de textes | Devoirs à faire (cochables), contenu des cours, évaluations | ✅ |
 | 🏫 Vie scolaire | Absences, retards, punitions, observations | ✅ |
+| 🚫 Absences | Motif, « Justifiée » / « Non justifiée », récapitulatif (heures manquées, par motif) | ✅ |
+| 📑 Bulletins | Appréciation par matière, appréciation générale et mention par trimestre | ✅ |
+| ✉️ Messagerie | Discussions avec les profs ou la vie scolaire | ✅ |
+| 🍽️ Cantine | Menu de la semaine (entrée, plat, dessert…) | ✅ |
+| 📱 Widget | Cours du jour sur l'écran d'accueil du téléphone | ✅ |
 | 🗓️ Agenda | Vacances, sorties, brevet blanc… | ✅ |
 | 🏖️ Vacances et jours fériés | Aucun cours affiché pendant les vacances (case « Pas de cours » dans l'agenda) | ✅ |
 | 🖼️ Profil | Photo, nom, classe, établissement, périodes (trimestres ou semestres) | ✅ |
@@ -99,7 +105,7 @@ Sans la même clé, une nouvelle version ne peut pas s'installer par-dessus l'an
 
 ```bash
 cp app/build/outputs/apk/release/app-release.apk Notepro.apk
-gh release create v1.6 Notepro.apk --title "Notepro 1.6"
+gh release create v1.7 Notepro.apk --title "Notepro 1.7"
 ```
 
 ### Conserver les données entre les versions
@@ -115,6 +121,7 @@ gh release create v1.6 Notepro.apk --title "Notepro 1.6"
 | `app/src/main/java/fr/notepro/app/data` | Base de données (Room), modèles, données d'exemple, export / import |
 | `app/src/main/java/fr/notepro/app/ui/screens` | Écrans élève (accueil, emploi du temps, notes…) |
 | `app/src/main/java/fr/notepro/app/ui/admin` | Écrans de personnalisation (ajout, modification, suppression) |
+| `app/src/main/java/fr/notepro/app/widget` | Widget « Cours du jour » de l'écran d'accueil |
 | `app/src/main/java/fr/notepro/app/ui/theme` | Couleurs sombre / clair, police Montserrat |
 | `app/schemas` | Historique du schéma de la base, pour les migrations |
 

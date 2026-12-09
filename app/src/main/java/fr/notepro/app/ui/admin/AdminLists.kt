@@ -60,6 +60,9 @@ fun AdminHubScreen() {
         E(Icons.Default.Groups, "Absences et vie scolaire", "${events.size} événement(s)", "admin/events"),
         E(Icons.Default.Campaign, "Informations", "${infos.size} information(s)", "admin/infos"),
         E(Icons.Default.Event, "Agenda", "${agenda.size} événement(s) — vacances, sorties…", "admin/agenda"),
+        E(Icons.Default.Description, "Bulletins", "Appréciations par matière et générale", "bulletins"),
+        E(Icons.Default.Restaurant, "Menu de la cantine", "Entrée, plat, dessert… par jour", "canteen"),
+        E(Icons.Default.Forum, "Messagerie", "Discussions avec les profs et la vie scolaire", "messages"),
     )
     ScreenScaffold(title = "Personnalisation") { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -115,6 +115,47 @@ object SeedData {
             Info(title = "Bienvenue sur Notepro", author = "Notepro", date = d(-20), read = true,
                 content = "Toutes les données affichées sont fictives et modifiables depuis le menu ☰ › Personnalisation."),
         ))
+        insertExtras(db, withAppraisals = true)
+    }
+
+    /** Cantine, messagerie et bulletins d'exemple (ajoutés aussi une fois aux installations existantes). */
+    suspend fun insertExtras(db: AppDatabase, withAppraisals: Boolean) {
+        val monday = mondayOf(LocalDate.now().let { if (it.dayOfWeek.value >= 6) it.plusDays(2) else it })
+        val menus = listOf(
+            listOf("Carottes râpées", "Poulet rôti", "Frites", "Yaourt nature", "Pomme"),
+            listOf("Salade de pâtes", "Poisson pané\nCitron", "Haricots verts", "Emmental", "Compote"),
+            listOf("Potage de légumes", "Lasagnes", "Salade verte", "", "Mousse au chocolat"),
+            listOf("Taboulé", "Sauté de bœuf", "Riz", "Fromage blanc", "Banane"),
+            listOf("Betteraves", "Omelette", "Purée", "Camembert", "Tarte aux pommes"),
+        )
+        db.canteen().insertAll(menus.mapIndexed { i, m -> CanteenMenu(date = monday.plusDays(i.toLong()).toEpochDay(), starter = m[0], main = m[1], side = m[2], dairy = m[3], dessert = m[4]) })
+
+        val now = System.currentTimeMillis()
+        val h = 3_600_000L
+        val c1 = db.conversations().upsert(Conversation(subject = "Absence du 12", participant = "Vie scolaire", read = false))
+        db.chat().insertAll(listOf(
+            ChatMessage(conversationId = c1, fromMe = false, text = "Bonjour, merci de justifier l'absence de ce matin.", sentAt = now - 26 * h),
+            ChatMessage(conversationId = c1, fromMe = true, text = "Bonjour, j'avais un rendez-vous médical, je rapporte le justificatif demain.", sentAt = now - 25 * h),
+            ChatMessage(conversationId = c1, fromMe = false, text = "Très bien, merci.", sentAt = now - 2 * h),
+        ))
+        val teacher = db.teachers().list().firstOrNull()?.name ?: "Professeur principal"
+        val c2 = db.conversations().upsert(Conversation(subject = "Exposé", participant = teacher))
+        db.chat().insertAll(listOf(
+            ChatMessage(conversationId = c2, fromMe = true, text = "Bonjour, est-ce qu'on peut faire l'exposé à trois ?", sentAt = now - 72 * h),
+            ChatMessage(conversationId = c2, fromMe = false, text = "Oui, pas de problème. Pensez à vous répartir le travail.", sentAt = now - 70 * h),
+        ))
+
+        if (withAppraisals) {
+            val texts = listOf(
+                "Bon trimestre. Élève sérieuse et impliquée.", "Des résultats corrects, mais il faut participer davantage à l'oral.",
+                "Très bon travail, continuez ainsi !", "Ensemble satisfaisant. Attention aux bavardages.",
+                "Des efforts à poursuivre, notamment dans l'apprentissage des leçons.", "Excellent trimestre, bravo.",
+            )
+            db.appraisals().insertAll(db.subjects().list().mapIndexed { i, s -> Appraisal(period = 1, subjectId = s.id, text = texts[i % texts.size]) } + listOf(
+                Appraisal(period = 1, subjectId = AppraisalKind.GENERAL, text = "Bon trimestre dans l'ensemble. Camille est une élève sérieuse qui doit gagner en confiance à l'oral."),
+                Appraisal(period = 1, subjectId = AppraisalKind.COUNCIL, text = "Encouragements"),
+            ))
+        }
     }
 }
 

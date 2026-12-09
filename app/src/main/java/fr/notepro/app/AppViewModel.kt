@@ -38,6 +38,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val events = db.events().all().state()
     val infos = db.infos().all().state()
     val agenda = db.agenda().all().state()
+    val canteen = db.canteen().all().state()
+    val conversations = db.conversations().all().state()
+    val chat = db.chat().all().state()
+    val appraisals = db.appraisals().all().state()
     val profile: StateFlow<Profile> = db.settings().all()
         .map { list -> Profile.from(list.associate { it.key to it.value }) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Profile())
@@ -46,6 +50,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repo.seedIfNeeded()
             _ready.value = true
+        }
+        // Le widget « Cours du jour » suit les modifications de l'emploi du temps
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(db.courses().all(), db.subjects().all(), db.agenda().all(), db.settings().all()) { _, _, _, _ -> }
+                .collect { fr.notepro.app.widget.TodayWidget.refresh(getApplication()) }
         }
     }
 
@@ -89,6 +98,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Agenda
     fun saveAgenda(a: AgendaEvent) = io { db.agenda().upsert(a) }
     fun deleteAgenda(a: AgendaEvent) = io { db.agenda().delete(a) }
+
+    // Cantine
+    fun saveCanteen(m: CanteenMenu) = io { db.canteen().upsert(m) }
+    fun deleteCanteen(m: CanteenMenu) = io { db.canteen().delete(m) }
+
+    // Messagerie
+    fun saveConversation(c: Conversation, firstMessage: String? = null) = io {
+        val id = if (c.id == 0L) db.conversations().upsert(c) else { db.conversations().upsert(c); c.id }
+        if (!firstMessage.isNullOrBlank()) db.chat().upsert(ChatMessage(conversationId = id, fromMe = true, text = firstMessage, sentAt = System.currentTimeMillis()))
+    }
+    fun deleteConversation(c: Conversation) = io { db.conversations().delete(c) }
+    fun sendMessage(conversationId: Long, text: String, fromMe: Boolean) = io {
+        db.chat().upsert(ChatMessage(conversationId = conversationId, fromMe = fromMe, text = text, sentAt = System.currentTimeMillis()))
+        // Un message reçu rend la discussion « non lue »
+        if (!fromMe) db.conversations().setRead(conversationId, false)
+    }
+    fun deleteMessage(m: ChatMessage) = io { db.chat().delete(m) }
+    fun markConversationRead(id: Long) = io { db.conversations().setRead(id, true) }
+
+    // Bulletins
+    fun saveAppraisal(period: Int, subjectId: Long, text: String) = io {
+        val existing = appraisals.value.firstOrNull { it.period == period && it.subjectId == subjectId }
+        when {
+            text.isBlank() && existing != null -> db.appraisals().delete(existing)
+            text.isNotBlank() -> db.appraisals().upsert(Appraisal(existing?.id ?: 0, period, subjectId, text.trim()))
+        }
+    }
 
     // Réglages unitaires (pense-bête, thème…)
     fun setSetting(key: String, value: String) = io { db.settings().upsert(Setting(key, value)) }

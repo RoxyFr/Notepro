@@ -77,6 +77,31 @@ interface BaseDao<T> {
     @Query("DELETE FROM agenda") suspend fun clear()
 }
 
+@Dao interface CanteenDao : BaseDao<CanteenMenu> {
+    @Query("SELECT * FROM canteen ORDER BY date") fun all(): Flow<List<CanteenMenu>>
+    @Query("SELECT * FROM canteen") suspend fun list(): List<CanteenMenu>
+    @Query("DELETE FROM canteen") suspend fun clear()
+}
+
+@Dao interface ConversationDao : BaseDao<Conversation> {
+    @Query("SELECT * FROM conversations ORDER BY id DESC") fun all(): Flow<List<Conversation>>
+    @Query("SELECT * FROM conversations") suspend fun list(): List<Conversation>
+    @Query("UPDATE conversations SET read = :read WHERE id = :id") suspend fun setRead(id: Long, read: Boolean)
+    @Query("DELETE FROM conversations") suspend fun clear()
+}
+
+@Dao interface MessageDao : BaseDao<ChatMessage> {
+    @Query("SELECT * FROM messages ORDER BY sentAt, id") fun all(): Flow<List<ChatMessage>>
+    @Query("SELECT * FROM messages") suspend fun list(): List<ChatMessage>
+    @Query("DELETE FROM messages") suspend fun clear()
+}
+
+@Dao interface AppraisalDao : BaseDao<Appraisal> {
+    @Query("SELECT * FROM appraisals") fun all(): Flow<List<Appraisal>>
+    @Query("SELECT * FROM appraisals") suspend fun list(): List<Appraisal>
+    @Query("DELETE FROM appraisals") suspend fun clear()
+}
+
 @Dao interface SettingDao : BaseDao<Setting> {
     @Query("SELECT * FROM settings") fun all(): Flow<List<Setting>>
     @Query("SELECT * FROM settings") suspend fun list(): List<Setting>
@@ -85,12 +110,13 @@ interface BaseDao<T> {
 
 @Database(
     entities = [Teacher::class, Subject::class, Course::class, Homework::class, Grade::class,
-        Lesson::class, SchoolEvent::class, Info::class, Setting::class, AgendaEvent::class],
+        Lesson::class, SchoolEvent::class, Info::class, Setting::class, AgendaEvent::class,
+        CanteenMenu::class, Conversation::class, ChatMessage::class, Appraisal::class],
     // IMPORTANT : à chaque changement de structure, incrémenter la version ET ajouter une migration,
     // pour que les mises à jour de l'application conservent toutes les données.
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 3, to = 4)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun teachers(): TeacherDao
@@ -103,6 +129,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun infos(): InfoDao
     abstract fun settings(): SettingDao
     abstract fun agenda(): AgendaDao
+    abstract fun canteen(): CanteenDao
+    abstract fun conversations(): ConversationDao
+    abstract fun chat(): MessageDao
+    abstract fun appraisals(): AppraisalDao
 
     companion object {
         fun create(context: Context): AppDatabase =

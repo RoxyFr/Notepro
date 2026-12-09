@@ -177,6 +177,58 @@ data class AgendaEvent(
     @ColumnInfo(defaultValue = "0") val noClass: Boolean = false,
 )
 
+/** Menu de la cantine d'un jour. Chaque champ peut contenir plusieurs plats (un par ligne). */
+@Entity(tableName = "canteen")
+data class CanteenMenu(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val date: Long,
+    val starter: String = "",
+    val main: String = "",
+    val side: String = "",
+    val dairy: String = "",
+    val dessert: String = "",
+)
+
+/** Discussion de la messagerie. */
+@Entity(tableName = "conversations")
+data class Conversation(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val subject: String,
+    /** Interlocuteur : « M. DUPONT (Mathématiques) », « Vie scolaire »… */
+    val participant: String,
+    val read: Boolean = true,
+)
+
+@Entity(
+    tableName = "messages",
+    foreignKeys = [ForeignKey(entity = Conversation::class, parentColumns = ["id"], childColumns = ["conversationId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("conversationId")],
+)
+data class ChatMessage(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val conversationId: Long,
+    val fromMe: Boolean,
+    val text: String,
+    /** Date et heure d'envoi, en millisecondes */
+    val sentAt: Long,
+)
+
+object AppraisalKind {
+    /** subjectId spéciaux pour les appréciations hors matière */
+    const val GENERAL = 0L
+    const val COUNCIL = -1L
+    val mentions = listOf("", "Encouragements", "Compliments", "Félicitations", "Avertissement travail", "Avertissement comportement")
+}
+
+/** Appréciation du bulletin : d'une matière, générale (subjectId = 0) ou mention du conseil (subjectId = -1). */
+@Entity(tableName = "appraisals")
+data class Appraisal(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val period: Int,
+    val subjectId: Long,
+    val text: String,
+)
+
 @Entity(tableName = "settings")
 data class Setting(
     @PrimaryKey val key: String,

@@ -73,28 +73,94 @@ private fun CounterBox(label: String, value: String, color: Color, modifier: Mod
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AbsencesScreen() {
     val vm = LocalVm.current
     val nav = LocalAppNav.current
     val events by vm.events.collectAsStateWithLifecycle()
-    val list = events.filter { it.type == EventType.ABSENCE || it.type == EventType.LATE }
-    val abs = list.filter { it.type == EventType.ABSENCE }
-    val late = list.filter { it.type == EventType.LATE }
-    val hours = abs.sumOf { (it.endMin - it.startMin).coerceAtLeast(0) } / 60.0
-    ScreenScaffold(title = "Absences", fab = { AddFab("Ajouter") { nav.push("admin/event/0?type=0") } }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CounterBox("Absences", "${abs.size}", Danger, Modifier.weight(1f))
-                    CounterBox("Heures manquées", num(hours, 1), Danger, Modifier.weight(1f))
-                    CounterBox("Retards", "${late.size}", Orange, Modifier.weight(1f))
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var filter by rememberSaveable { mutableIntStateOf(0) } // 0 tout, 1 non justifiées, 2 justifiées
+    val all = events.filter { it.type == EventType.ABSENCE || it.type == EventType.LATE }
+    val abs = all.filter { it.type == EventType.ABSENCE }
+    val late = all.filter { it.type == EventType.LATE }
+    fun hours(l: List<SchoolEvent>) = l.sumOf { (it.endMin - it.startMin).coerceAtLeast(0) } / 60.0
+    val shown = all.filter { (tab == 1 || it.type == EventType.ABSENCE) && (tab == 0 || it.type == EventType.LATE) }
+        .filter { filter == 0 || (filter == 2) == it.justified }
+    ScreenScaffold(title = "Absences", fab = { AddFab("Ajouter") { nav.push("admin/event/0?type=${if (tab == 1) 1 else 0}") } }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            NpTabs(listOf("Absences", "Retards", "Récapitulatif"), tab) { tab = it }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (tab == 2) {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CounterBox("Absences", "${abs.size}", Danger, Modifier.weight(1f))
+                            CounterBox("Heures manquées", num(hours(abs), 1), Danger, Modifier.weight(1f))
+                            CounterBox("Retards", "${late.size}", Orange, Modifier.weight(1f))
+                        }
+                    }
+                    item {
+                        NpCard {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Justification", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                RecapLine("Absences justifiées", "${abs.count { it.justified }}", "${num(hours(abs.filter { it.justified }), 1)} h", Green)
+                                RecapLine("Absences non justifiées", "${abs.count { !it.justified }}", "${num(hours(abs.filter { !it.justified }), 1)} h", Danger)
+                                RecapLine("Retards justifiés", "${late.count { it.justified }}", "${late.filter { it.justified }.sumOf { it.durationMin }} min", Green)
+                                RecapLine("Retards non justifiés", "${late.count { !it.justified }}", "${late.filter { !it.justified }.sumOf { it.durationMin }} min", Danger)
+                            }
+                        }
+                    }
+                    val byReason = all.groupBy { it.reason.ifBlank { "Motif non précisé" } }.toList().sortedByDescending { it.second.size }
+                    if (byReason.isNotEmpty()) item {
+                        NpCard {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Par motif", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                byReason.forEach { (r, l) ->
+                                    val a = l.count { it.type == EventType.ABSENCE }; val t = l.size - a
+                                    RecapLine(r, listOfNotNull(a.takeIf { it > 0 }?.let { "$it abs." }, t.takeIf { it > 0 }?.let { "$it ret." }).joinToString(" • "), null, TextSoft)
+                                }
+                            }
+                        }
+                    }
+                    if (abs.any { !it.justified }) item {
+                        Text("À justifier", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    items(all.filter { !it.justified }, key = { it.id }) { e -> NpCard { EventRow(e) { nav.push("admin/event/${e.id}") } } }
+                } else {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Toutes", "Non justifiées", "Justifiées").forEachIndexed { i, l ->
+                                FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(l, fontSize = 12.sp) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Green, selectedLabelColor = Color.White))
+                            }
+                        }
+                    }
+                    if (shown.isEmpty()) item { EmptyState(if (tab == 0) "Aucune absence." else "Aucun retard.", Icons.Default.EventAvailable) }
+                    items(shown, key = { it.id }) { e ->
+                        NpCard {
+                            EventRow(e) { nav.push("admin/event/${e.id}") }
+                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 4.dp), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = { vm.saveEvent(e.copy(justified = !e.justified)) }) {
+                                    Text(if (e.justified) "Marquer non justifiée" else "Justifier", color = if (e.justified) Danger else Green, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
                 }
+                item { Spacer(Modifier.navigationBarsPadding().height(70.dp)) }
             }
-            if (list.isEmpty()) item { EmptyState("Aucune absence ni retard.", Icons.Default.EventAvailable) }
-            items(list, key = { it.id }) { e -> NpCard { EventRow(e) { nav.push("admin/event/${e.id}") } } }
-            item { Spacer(Modifier.navigationBarsPadding().height(70.dp)) }
         }
+    }
+}
+
+@Composable
+private fun RecapLine(label: String, value: String, extra: String?, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(8.dp))
+        Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        if (extra != null) Text("  ($extra)", fontSize = 12.5.sp, color = TextSoft)
     }
 }
 
