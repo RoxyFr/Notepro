@@ -45,6 +45,7 @@ fun TimetableScreen() {
     val refs = rememberRefs()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val courses by vm.courses.collectAsStateWithLifecycle()
+    val agenda by vm.agenda.collectAsStateWithLifecycle()
     val today = remember { LocalDate.now() }
     val pager = rememberPagerState(initialPage = CENTER) { CENTER * 2 }
     val scope = rememberCoroutineScope()
@@ -94,7 +95,10 @@ fun TimetableScreen() {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
                 val d = today.plusDays((page - CENTER).toLong())
                 val dayCourses = remember(courses, profile, d) { courses.filter { it.occursOn(d, profile) }.sortedBy { it.startMin } }
-                if (dayCourses.isEmpty()) {
+                val holiday = agenda.noClassOn(d)
+                if (holiday != null) {
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) { HolidayBlock(holiday) }
+                } else if (dayCourses.isEmpty()) {
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
                         EmptyState(if (d.dayOfWeek.value >= 6) "Pas de cours ce jour (week-end)" else "Pas de cours ce jour", Icons.Default.EventAvailable)
                         TextButton(onClick = { nav.push("admin/course/0?day=${d.dayOfWeek.value}") }, modifier = Modifier.align(Alignment.CenterHorizontally)) {

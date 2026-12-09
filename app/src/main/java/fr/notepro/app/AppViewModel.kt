@@ -132,7 +132,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val subj = subjects.value.associateBy { it.id }
         val teach = teachers.value.associateBy { it.id }
         val days = (0..5).map { monday.plusDays(it.toLong()) }
-        val perDay = days.map { d -> courses.value.filter { it.occursOn(d, prof) }.sortedBy { it.startMin } }
+        val perDay = days.map { d -> if (agenda.value.noClassOn(d) != null) emptyList() else courses.value.filter { it.occursOn(d, prof) }.sortedBy { it.startMin } }
         val shown = if (perDay[5].isEmpty()) 5 else 6
         val all = perDay.flatten()
         val startMin = ((all.minOfOrNull { it.startMin } ?: (8 * 60)) / 60) * 60

@@ -100,10 +100,10 @@ object SeedData {
 
         val y = if (today.monthValue >= 8) today.year else today.year - 1
         db.agenda().insertAll(listOf(
-            AgendaEvent(title = "Vacances de la Toussaint", startDate = LocalDate.of(y, 10, 18).toEpochDay(), endDate = LocalDate.of(y, 11, 2).toEpochDay()),
-            AgendaEvent(title = "Vacances de Noël", startDate = LocalDate.of(y, 12, 20).toEpochDay(), endDate = LocalDate.of(y + 1, 1, 4).toEpochDay()),
-            AgendaEvent(title = "Vacances d'hiver", startDate = LocalDate.of(y + 1, 2, 14).toEpochDay(), endDate = LocalDate.of(y + 1, 3, 1).toEpochDay()),
-            AgendaEvent(title = "Vacances de printemps", startDate = LocalDate.of(y + 1, 4, 11).toEpochDay(), endDate = LocalDate.of(y + 1, 4, 26).toEpochDay()),
+            AgendaEvent(title = "Vacances de la Toussaint", startDate = LocalDate.of(y, 10, 18).toEpochDay(), endDate = LocalDate.of(y, 11, 2).toEpochDay(), noClass = true),
+            AgendaEvent(title = "Vacances de Noël", startDate = LocalDate.of(y, 12, 20).toEpochDay(), endDate = LocalDate.of(y + 1, 1, 4).toEpochDay(), noClass = true),
+            AgendaEvent(title = "Vacances d'hiver", startDate = LocalDate.of(y + 1, 2, 14).toEpochDay(), endDate = LocalDate.of(y + 1, 3, 1).toEpochDay(), noClass = true),
+            AgendaEvent(title = "Vacances de printemps", startDate = LocalDate.of(y + 1, 4, 11).toEpochDay(), endDate = LocalDate.of(y + 1, 4, 26).toEpochDay(), noClass = true),
             AgendaEvent(title = "Brevet blanc", startDate = d(20), endDate = d(21), description = "Épreuves écrites en salle polyvalente."),
         ))
 

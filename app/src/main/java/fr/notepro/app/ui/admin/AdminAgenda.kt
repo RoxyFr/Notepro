@@ -92,6 +92,7 @@ fun AgendaFormScreen(id: Long) {
     var start by remember(k) { mutableLongStateOf(existing?.startDate ?: LocalDate.now().toEpochDay()) }
     var end by remember(k) { mutableLongStateOf(existing?.endDate ?: LocalDate.now().toEpochDay()) }
     var description by remember(k) { mutableStateOf(existing?.description ?: "") }
+    var noClass by remember(k) { mutableStateOf(existing?.noClass ?: false) }
     val error = when {
         title.isBlank() -> "Ajoutez un titre."
         end < start -> "La date de fin doit être après la date de début."
@@ -102,13 +103,14 @@ fun AgendaFormScreen(id: Long) {
         title = if (existing == null) "Nouvel événement" else "Modifier l'événement",
         canSave = error == null, error = error,
         onDelete = existing?.let { { vm.deleteAgenda(it); nav.back() } },
-        onSave = { vm.saveAgenda(AgendaEvent(existing?.id ?: 0, title.trim(), start, end, description.trim())); nav.back() },
+        onSave = { vm.saveAgenda(AgendaEvent(existing?.id ?: 0, title.trim(), start, end, description.trim(), noClass)); nav.back() },
     ) {
         NpTextField(title, { title = it }, "Titre (ex. : Vacances de Noël)", keyboardOptions = kb)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             DateField("Début", start, Modifier.weight(1f)) { start = it; if (end < it) end = it }
             DateField("Fin", end, Modifier.weight(1f)) { end = it }
         }
+        SwitchRow("Pas de cours ces jours-là", noClass, "Vacances, jour férié, pont… L'emploi du temps sera vide.") { noClass = it }
         NpTextField(description, { description = it }, "Description (facultatif)", singleLine = false, minLines = 3, keyboardOptions = kb)
     }
 }

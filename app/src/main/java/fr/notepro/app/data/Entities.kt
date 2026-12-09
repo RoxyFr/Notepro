@@ -173,6 +173,8 @@ data class AgendaEvent(
     val startDate: Long,
     val endDate: Long,
     val description: String = "",
+    /** Vacances, jour férié… : aucun cours affiché sur ces jours */
+    @ColumnInfo(defaultValue = "0") val noClass: Boolean = false,
 )
 
 @Entity(tableName = "settings")

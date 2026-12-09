@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -202,5 +203,19 @@ fun StatusBadge(status: Int, text: String) {
     val blue = status >= 3
     Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp)).background(if (blue) Color(0xFF1173D4) else Pink).padding(horizontal = 8.dp, vertical = 3.dp)) {
         Text(text, color = if (blue) Color.White else Color(0xFF2A1A1A), fontSize = 12.5.sp)
+    }
+}
+
+/** Jour de vacances (ou férié) : remplace la liste des cours. */
+@Composable
+fun HolidayBlock(ev: AgendaEvent) {
+    val s = ev.startDate.day(); val e = ev.endDate.day()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.BeachAccess, null, tint = GreenDark, modifier = Modifier.size(44.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(ev.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = TextMain, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(if (s == e) "Le ${dayMonth(s)}" else "Du ${dayMonth(s)} au ${dayMonth(e)}", color = TextSoft, fontSize = 14.sp)
+        Spacer(Modifier.height(4.dp))
+        Text("Pas de cours", color = TextSoft, fontSize = 14.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
     }
 }

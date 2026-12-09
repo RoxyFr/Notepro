@@ -218,6 +218,7 @@ private fun HomeTodoRow(h: Homework, refs: Refs, onToggle: (Boolean) -> Unit) {
 @Composable
 private fun HomeTimetable(courses: List<Course>, profile: Profile, refs: Refs) {
     val nav = LocalAppNav.current
+    val agenda by LocalVm.current.agenda.collectAsStateWithLifecycle()
     val today = LocalDate.now()
     var offset by rememberSaveable { mutableIntStateOf(0) }
     val date = today.plusDays(offset.toLong())
@@ -239,7 +240,10 @@ private fun HomeTimetable(courses: List<Course>, profile: Profile, refs: Refs) {
             weekLabel(date, profile), color = GreenDark, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
         )
-        if (dayCourses.isEmpty()) {
+        val holiday = agenda.noClassOn(date)
+        if (holiday != null) {
+            HolidayBlock(holiday)
+        } else if (dayCourses.isEmpty()) {
             Text(if (date.dayOfWeek.value >= 6) "Pas de cours (week-end)" else "Pas de cours ce jour", color = TextSoft, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
         } else {

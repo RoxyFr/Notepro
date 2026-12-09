@@ -190,7 +190,7 @@ private fun DrawerContent(vm: AppViewModel, currentRoute: String, onNavigate: (S
                 if (entry.route == "infos") HorizontalDivider(Modifier.padding(vertical = 4.dp), color = CardBorder)
             }
             Spacer(Modifier.height(12.dp))
-            Text("Notepro 1.5 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+            Text("Notepro 1.6 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
             Spacer(Modifier.navigationBarsPadding())
         }
     }

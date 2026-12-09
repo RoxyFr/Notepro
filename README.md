@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android-1.5-3d8a5f?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.5">
+  <img src="https://img.shields.io/badge/Android-1.6-3d8a5f?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.6">
   <img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Jetpack Compose">
   <img src="https://img.shields.io/badge/D%C3%A9p%C3%B4t-Priv%C3%A9-555555?style=for-the-badge" alt="Dépôt privé">
 </p>
@@ -21,6 +21,7 @@
 </p>
 
 <p align="center">
+  <a href="#️-galerie"><b>Galerie</b></a> &nbsp;·&nbsp;
   <a href="#-fonctionnalités"><b>Fonctionnalités</b></a> &nbsp;·&nbsp;
   <a href="#-installer-et-mettre-à-jour"><b>Installer</b></a> &nbsp;·&nbsp;
   <a href="#️-compiler"><b>Compiler</b></a> &nbsp;·&nbsp;
@@ -40,6 +41,14 @@
   </tr>
 </table>
 
+## 🖼️ Galerie
+
+<p align="center">
+  <img src="docs/screens/accueil.png" width="270" alt="Page d'accueil : emploi du temps du jour">
+  &nbsp;&nbsp;
+  <img src="docs/screens/emploi-du-temps.png" width="270" alt="Page d'accueil : cours passés en gris et prof absent">
+</p>
+
 ## 🧭 Fonctionnalités
 
 Uniquement ce qui fonctionne aujourd'hui. ✅ = disponible sur cette version.
@@ -54,6 +63,7 @@ Uniquement ce qui fonctionne aujourd'hui. ✅ = disponible sur cette version.
 | 📚 Cahier de textes | Devoirs à faire (cochables), contenu des cours, évaluations | ✅ |
 | 🏫 Vie scolaire | Absences, retards, punitions, observations | ✅ |
 | 🗓️ Agenda | Vacances, sorties, brevet blanc… | ✅ |
+| 🏖️ Vacances et jours fériés | Aucun cours affiché pendant les vacances (case « Pas de cours » dans l'agenda) | ✅ |
 | 🖼️ Profil | Photo, nom, classe, établissement, périodes (trimestres ou semestres) | ✅ |
 | 🌗 Thème | Auto, sombre ou clair | ✅ |
 | 💾 Données | Sauvegarde et restauration en `.json`, remise à zéro | ✅ |

@@ -88,7 +88,7 @@ interface BaseDao<T> {
         Lesson::class, SchoolEvent::class, Info::class, Setting::class, AgendaEvent::class],
     // IMPORTANT : à chaque changement de structure, incrémenter la version ET ajouter une migration,
     // pour que les mises à jour de l'application conservent toutes les données.
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
@@ -106,6 +106,14 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "notepro.db").build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "notepro.db").addMigrations(MIGRATION_2_3).build()
+    }
+}
+
+/** v2 → v3 : colonne « pas de cours » sur l'agenda ; les vacances déjà saisies la reçoivent. */
+val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `agenda` ADD COLUMN `noClass` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE `agenda` SET `noClass` = 1 WHERE `title` LIKE 'Vacances%'")
     }
 }

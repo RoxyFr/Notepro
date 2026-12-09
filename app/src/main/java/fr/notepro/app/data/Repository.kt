@@ -158,7 +158,7 @@ class Repository(val db: AppDatabase) {
         }))
         root.put("agenda", JSONArray(db.agenda().list().map {
             JSONObject().put("id", it.id).put("title", it.title).put("startDate", it.startDate)
-                .put("endDate", it.endDate).put("description", it.description)
+                .put("endDate", it.endDate).put("description", it.description).put("noClass", it.noClass)
         }))
         root.put("settings", JSONArray(db.settings().list().map { JSONObject().put("key", it.key).put("value", it.value) }))
         return root.toString(2)
@@ -199,7 +199,8 @@ class Repository(val db: AppDatabase) {
                 it.optBoolean("important"), it.optBoolean("read"))
         }
         val agenda = arr("agenda").map {
-            AgendaEvent(it.getLong("id"), it.getString("title"), it.getLong("startDate"), it.getLong("endDate"), it.optString("description"))
+            AgendaEvent(it.getLong("id"), it.getString("title"), it.getLong("startDate"), it.getLong("endDate"), it.optString("description"),
+                noClass = it.optBoolean("noClass", it.getString("title").startsWith("Vacances")))
         }
         val settings = arr("settings").map { Setting(it.getString("key"), it.getString("value")) }
 
@@ -212,4 +213,10 @@ class Repository(val db: AppDatabase) {
             db.settings().upsert(Setting("seeded", "true"))
         }
     }
+}
+
+/** Vacances / jour sans cours couvrant cette date, s'il y en a un. */
+fun List<AgendaEvent>.noClassOn(date: LocalDate): AgendaEvent? {
+    val d = date.toEpochDay()
+    return firstOrNull { it.noClass && d in it.startDate..it.endDate }
 }
