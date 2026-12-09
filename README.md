@@ -44,9 +44,9 @@
 ## 🖼️ Galerie
 
 <p align="center">
-  <img src="docs/screens/accueil.png" width="270" alt="Page d'accueil : emploi du temps du jour">
+  <img src="docs/screens/capture-accueil.png" width="270" alt="Page d'accueil : emploi du temps du jour">
   &nbsp;&nbsp;
-  <img src="docs/screens/emploi-du-temps.png" width="270" alt="Page d'accueil : cours passés en gris et prof absent">
+  <img src="docs/screens/capture-emploi-du-temps.png" width="270" alt="Page d'accueil : cours passés en gris et prof absent">
 </p>
 
 ## 🧭 Fonctionnalités
