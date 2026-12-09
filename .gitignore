@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+keystore/
+
+# APK : publié en release, pas dans le dépôt
+Notepro.apk
+*.apk

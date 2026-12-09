@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notepro_green">#FF1F8A4A</color>
+    <color name="notepro_green_dark">#FF156B37</color>
+    <color name="notepro_yellow">#FFF7C600</color>
+    <color name="ic_launcher_background">#FFFFCB05</color>
+</resources>
