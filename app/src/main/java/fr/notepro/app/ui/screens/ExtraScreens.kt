@@ -313,56 +313,78 @@ fun MeetingFormScreen(id: Long) {
 
 // ================================================================ Écran de connexion (purement visuel)
 
+/** Écran « Sélectionnez votre compte » au lancement. Purement visuel : aucun mot de passe. */
 @Composable
-fun LoginScreen(profile: fr.notepro.app.data.Profile, onLogin: (String) -> Unit) {
-    var id by remember { mutableStateOf(profile.loginId.ifBlank { profile.studentName.lowercase().replace(' ', '.') }) }
-    var pwd by remember { mutableStateOf("") }
-    var show by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(false) }
-    LaunchedEffect(loading) { if (loading) { kotlinx.coroutines.delay(700); onLogin(id.trim()) } }
+fun LoginScreen(profile: fr.notepro.app.data.Profile, onLogin: (route: String?) -> Unit) {
     val activity = LocalContext.current as? android.app.Activity
     androidx.activity.compose.BackHandler { activity?.finish() }
-    Box(Modifier.fillMaxSize().background(Green).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}) {
-        Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
-                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(40.dp))
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(fr.notepro.app.R.drawable.logo_app), "Notepro",
-                Modifier.size(84.dp).clip(RoundedCornerShape(18.dp)))
-            Spacer(Modifier.height(12.dp))
-            Text("Notepro", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text("Espace Élèves", color = Color.White.copy(alpha = .85f), fontSize = 15.sp)
-            Spacer(Modifier.height(28.dp))
-            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = CardSurface), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.School, null, tint = GreenDark)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(profile.schoolName.ifBlank { "Mon établissement" }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            if (profile.className.isNotBlank()) Text(profile.className, fontSize = 12.5.sp, color = TextSoft)
-                        }
+    var loading by remember { mutableStateOf<String?>(null) }   // route à ouvrir ("" = accueil)
+    var menu by remember { mutableStateOf(false) }
+    LaunchedEffect(loading) { loading?.let { kotlinx.coroutines.delay(800); onLogin(it.ifEmpty { null }) } }
+    val bg = Color(0xFF262626); val teal = Color(0xFF00897B)
+    Box(Modifier.fillMaxSize().background(bg).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}) {
+        Column(Modifier.fillMaxSize()) {
+            // Bandeau à rayures
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().background(teal).statusBarsPadding().height(110.dp)) {
+                val yellow = Color(0xFFF4EC7A)
+                val step = 34.dp.toPx(); val len = 22.dp.toPx(); val w = 6.dp.toPx()
+                var row = 0
+                var y = -len
+                while (y < size.height + len) {
+                    var x = if (row % 2 == 0) 0f else step / 2
+                    while (x < size.width + step) {
+                        val t = (x / size.width).coerceIn(0f, 1f)           // l'angle tourne de gauche à droite
+                        val ang = Math.toRadians((125 - 95 * t).toDouble())
+                        val dx = (kotlin.math.cos(ang) * len / 2).toFloat(); val dy = (kotlin.math.sin(ang) * len / 2).toFloat()
+                        drawLine(yellow.copy(alpha = 1f - 0.45f * t), androidx.compose.ui.geometry.Offset(x - dx, y - dy),
+                            androidx.compose.ui.geometry.Offset(x + dx, y + dy), strokeWidth = w * (1f - 0.6f * t),
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        x += step
                     }
-                    Spacer(Modifier.height(14.dp))
-                    OutlinedTextField(id, { id = it }, label = { Text("Identifiant") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = { Icon(Icons.Default.Person, null) })
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(pwd, { pwd = it }, label = { Text("Mot de passe") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = { Icon(Icons.Default.Lock, null) },
-                        visualTransformation = if (show) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Default.VisibilityOff else Icons.Default.Visibility, "Afficher") } },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = { loading = true }, enabled = !loading && id.isNotBlank(), modifier = Modifier.fillMaxWidth().height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Green)) {
-                        if (loading) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                        else Text("Se connecter", fontWeight = FontWeight.Bold)
-                    }
-                    Text("Le mot de passe n'est ni vérifié ni enregistré.", fontSize = 11.5.sp, color = TextSoft, modifier = Modifier.padding(top = 10.dp))
+                    y += step * 0.8f; row++
                 }
             }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(fr.notepro.app.R.drawable.logo_app), null,
+                    Modifier.size(42.dp).clip(CircleShape))
+                Spacer(Modifier.width(10.dp))
+                Text("NOTEPRO", color = teal, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            }
+            Text("Sélectionnez votre compte", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 22.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Row(
+                Modifier.padding(horizontal = 10.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, Color(0xFF8A8A8A), RoundedCornerShape(8.dp))
+                    .clickable(enabled = loading == null) { loading = "" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(5.dp).height(80.dp).background(Color(0xFF2E9E5B)))
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.size(54.dp).clip(CircleShape).background(Color(0xFF3A3A3A)), contentAlignment = Alignment.Center) { Avatar(40.dp) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                    Text(profile.schoolName.ifBlank { "Mon établissement" }.uppercase(), color = Color.White, fontWeight = FontWeight.Medium,
+                        fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("Espace Élèves - ${profile.studentName}", color = Color(0xFFBDBDBD), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (loading != null) CircularProgressIndicator(color = teal, strokeWidth = 2.dp, modifier = Modifier.padding(12.dp).size(22.dp))
+                else Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Options", tint = Color(0xFFB2DFDB)) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Se connecter") }, onClick = { menu = false; loading = "" })
+                        DropdownMenuItem(text = { Text("Modifier le compte") }, onClick = { menu = false; loading = "admin/profile" })
+                    }
+                }
+            }
+        }
+        // Paramètres (bas gauche) et ajout de compte (bas droite)
+        Box(Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(16.dp).size(48.dp).clip(CircleShape)
+            .background(Color(0xFF004D40)).clickable(enabled = loading == null) { loading = "settings" }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.Settings, "Paramètres", tint = Color(0xFF80CBC4), modifier = Modifier.size(28.dp))
+        }
+        FloatingActionButton(onClick = { if (loading == null) loading = "admin/profile" }, containerColor = teal, contentColor = Color(0xFF1C1C1C),
+            shape = CircleShape, modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 90.dp).size(64.dp)) {
+            Icon(Icons.Default.Add, "Ajouter un compte", modifier = Modifier.size(34.dp))
         }
     }
 }

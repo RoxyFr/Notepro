@@ -129,9 +129,9 @@ fun NoteproRoot(vm: AppViewModel) {
                     Box(Modifier.fillMaxSize()) {
                         AppNavHost(controller)
                         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
-                        if (profile.loginScreen && !loggedIn) fr.notepro.app.ui.screens.LoginScreen(profile) { id ->
-                            if (id != profile.loginId) vm.setSetting("loginId", id)
+                        if (profile.loginScreen && !loggedIn) fr.notepro.app.ui.screens.LoginScreen(profile) { route ->
                             loggedIn = true
+                            route?.let { nav.goTop(it) }
                         }
                     }
                 }
@@ -208,7 +208,7 @@ private fun DrawerContent(vm: AppViewModel, currentRoute: String, onNavigate: (S
                 if (entry.route == "infos") HorizontalDivider(Modifier.padding(vertical = 4.dp), color = CardBorder)
             }
             Spacer(Modifier.height(12.dp))
-            Text("Notepro 1.8 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+            Text("Notepro 1.8.1 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
             Spacer(Modifier.navigationBarsPadding())
         }
     }

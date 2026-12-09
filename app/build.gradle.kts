@@ -19,8 +19,8 @@ android {
         applicationId = "fr.notepro.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.8.1"
     }
 
     signingConfigs {
