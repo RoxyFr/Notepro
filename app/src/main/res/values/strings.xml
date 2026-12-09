@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">Notepro</string>
     <string name="widget_desc">Cours du jour</string>
+    <string name="widget_homework_desc">Travail à faire</string>
+    <string name="widget_grades_desc">Dernières notes</string>
 </resources>

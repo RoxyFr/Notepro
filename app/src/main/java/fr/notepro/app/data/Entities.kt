@@ -115,6 +115,9 @@ data class Grade(
     val comment: String = "",
     val period: Int = 1,
     val special: Int = GradeSpecial.NORMAL,
+    /** Note la plus basse / la plus haute de la classe */
+    val classMin: Double? = null,
+    val classMax: Double? = null,
 )
 
 @Entity(
@@ -136,7 +139,8 @@ object EventType {
     const val PUNISHMENT = 2
     const val OBSERVATION = 3
     const val ENCOURAGEMENT = 4
-    val labels = listOf("Absence", "Retard", "Punition", "Observation", "Encouragement")
+    const val DISPENSE = 5
+    val labels = listOf("Absence", "Retard", "Punition", "Observation", "Encouragement", "Dispense")
 }
 
 @Entity(tableName = "school_events")
@@ -152,6 +156,51 @@ data class SchoolEvent(
     val justified: Boolean = false,
     val author: String = "",
     val comment: String = "",
+    /** Fin de la période (dispenses), epochDay ; 0 = même jour */
+    @ColumnInfo(defaultValue = "0") val endDate: Long = 0,
+)
+
+/** Pièce jointe d'un devoir (ownerType 0) ou d'un contenu de cours (ownerType 1) : fichier ou lien. */
+@Entity(tableName = "attachments", indices = [Index("ownerType", "ownerId")])
+data class Attachment(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val ownerType: Int,
+    val ownerId: Long,
+    val name: String,
+    /** URI du fichier (content://…) ou adresse web */
+    val uri: String,
+    val isLink: Boolean = false,
+) {
+    companion object { const val HOMEWORK = 0; const val LESSON = 1 }
+}
+
+/** Document du casier numérique. */
+@Entity(tableName = "documents")
+data class SchoolDocument(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val category: String = "",
+    val author: String = "",
+    val date: Long,
+    val uri: String = "",
+    val isLink: Boolean = false,
+    val read: Boolean = false,
+)
+
+object MeetingStatus { val labels = listOf("Proposé", "Confirmé", "Annulé") }
+
+/** Rencontre parents-professeurs. */
+@Entity(tableName = "meetings")
+data class Meeting(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val participant: String,
+    val title: String = "",
+    val date: Long,
+    val startMin: Int,
+    val durationMin: Int = 10,
+    val place: String = "",
+    val status: Int = 0,
+    val note: String = "",
 )
 
 @Entity(tableName = "infos")

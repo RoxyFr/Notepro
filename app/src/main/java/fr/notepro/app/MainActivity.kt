@@ -20,6 +20,11 @@ import fr.notepro.app.ui.theme.NoteproTheme
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra("route")?.let { vm.openRoute.value = it }
+    }
+
     /** Interface forcée en français (sélecteurs de date/heure compris). */
     override fun attachBaseContext(base: Context) {
         Locale.setDefault(Locale.FRANCE)
@@ -31,6 +36,8 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { !vm.ready.value }
+        fr.notepro.app.notif.Notifier.createChannels(this)
+        if (savedInstanceState == null) intent?.getStringExtra("route")?.let { vm.openRoute.value = it }
         setContent {
             val profile by vm.profile.collectAsState()
             NoteproTheme(profile.themeMode) {

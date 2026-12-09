@@ -116,6 +116,8 @@ fun HomeworkRow(h: Homework, refs: Refs, showDate: Boolean = false, onToggle: ((
             "Donné le ${h.givenDate.day().shortFr()}",
         ).joinToString(" • ")
         Text(extra, fontSize = 11.5.sp, color = TextSoft)
+        val atts by fr.notepro.app.ui.LocalVm.current.attachments.collectAsStateWithLifecycle()
+        AttachmentChips(atts.filter { it.ownerType == Attachment.HOMEWORK && it.ownerId == h.id })
     }
 }
 

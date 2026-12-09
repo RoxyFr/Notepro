@@ -235,6 +235,8 @@ fun HomeworkFormScreen(id: Long, defaultKind: Int) {
     var difficulty by remember(k) { mutableIntStateOf(existing?.difficulty ?: 0) }
     var duration by remember(k) { mutableStateOf(existing?.durationMin?.takeIf { it > 0 }?.toString() ?: "") }
     var done by remember(k) { mutableStateOf(existing?.done ?: false) }
+    val allAtts by vm.attachments.collectAsStateWithLifecycle()
+    val atts = remember(k) { mutableStateListOf(*allAtts.filter { k != null && it.ownerType == Attachment.HOMEWORK && it.ownerId == k }.toTypedArray()) }
     val error = when {
         subjectId == 0L -> "Choisissez une matière."
         kind == 0 && description.isBlank() -> "Ajoutez une description."
@@ -247,7 +249,7 @@ fun HomeworkFormScreen(id: Long, defaultKind: Int) {
         onDelete = existing?.let { { vm.deleteHomework(it); nav.back() } },
         onSave = {
             vm.saveHomework(Homework(existing?.id ?: 0, subjectId, kind, title.trim(), description.trim(), given, due, difficulty,
-                duration.toIntOrNull() ?: 0, done && kind == 0))
+                duration.toIntOrNull() ?: 0, done && kind == 0), atts.toList())
             nav.back()
         },
     ) {
@@ -264,6 +266,7 @@ fun HomeworkFormScreen(id: Long, defaultKind: Int) {
             NpTextField(duration, { duration = it.filter(Char::isDigit).take(3) }, "Durée estimée", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), suffix = "min")
             SwitchRow("Devoir fait", done) { done = it }
         }
+        fr.notepro.app.ui.screens.AttachmentEditor(atts)
     }
 }
 
@@ -289,7 +292,10 @@ fun GradeFormScreen(id: Long) {
     var coef by remember(k) { mutableStateOf(existing?.let { num(it.coefficient) } ?: "1") }
     var classAvg by remember(k) { mutableStateOf(existing?.classAverage?.let { num(it) } ?: "") }
     var comment by remember(k) { mutableStateOf(existing?.comment ?: "") }
+    var cMin by remember(k) { mutableStateOf(existing?.classMin?.let { num(it) } ?: "") }
+    var cMax by remember(k) { mutableStateOf(existing?.classMax?.let { num(it) } ?: "") }
     val v = parseNum(value); val s = parseNum(scale); val c = parseNum(coef); val ca = parseNum(classAvg)
+    val mn = parseNum(cMin); val mx = parseNum(cMax)
     val error = when {
         subjectId == 0L -> "Choisissez une matière."
         s == null || s <= 0 -> "Le barème doit être un nombre positif."
@@ -297,6 +303,9 @@ fun GradeFormScreen(id: Long) {
         special == 0 && v != null && v > s -> "La note ne peut pas dépasser le barème."
         c == null || c < 0 -> "Coefficient invalide."
         classAvg.isNotBlank() && (ca == null || ca < 0 || ca > s) -> "Moyenne de classe invalide."
+        cMin.isNotBlank() && (mn == null || mn < 0 || mn > s) -> "Note la plus basse invalide."
+        cMax.isNotBlank() && (mx == null || mx < 0 || mx > s) -> "Note la plus haute invalide."
+        mn != null && mx != null && mn > mx -> "La note la plus basse dépasse la plus haute."
         else -> null
     }
     FormScreen(
@@ -305,7 +314,8 @@ fun GradeFormScreen(id: Long) {
         onDelete = existing?.let { { vm.deleteGrade(it); nav.back() } },
         onSave = {
             vm.saveGrade(Grade(existing?.id ?: 0, subjectId, title.trim(), date, if (special == 0) v ?: 0.0 else 0.0, s ?: 20.0, c ?: 1.0,
-                if (classAvg.isBlank()) null else ca, comment.trim(), period, special))
+                if (classAvg.isBlank()) null else ca, comment.trim(), period, special,
+                if (cMin.isBlank()) null else mn, if (cMax.isBlank()) null else mx))
             nav.back()
         },
     ) {
@@ -323,6 +333,10 @@ fun GradeFormScreen(id: Long) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             NpTextField(coef, { coef = it }, "Coefficient", Modifier.weight(1f), keyboardOptions = numberKb)
             NpTextField(classAvg, { classAvg = it }, "Moy. de classe", Modifier.weight(1f), keyboardOptions = numberKb)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            NpTextField(cMin, { cMin = it }, "Note la + basse", Modifier.weight(1f), keyboardOptions = numberKb)
+            NpTextField(cMax, { cMax = it }, "Note la + haute", Modifier.weight(1f), keyboardOptions = numberKb)
         }
         if (special == 0 && v != null && s != null && s > 0 && s != 20.0) Text("Soit ${num(v / s * 20)} / 20", fontSize = 12.sp, color = TextSoft)
         NpTextField(comment, { comment = it }, "Commentaire / appréciation", singleLine = false, minLines = 2, keyboardOptions = capsKb)
@@ -344,17 +358,20 @@ fun LessonFormScreen(id: Long) {
     var date by remember(k) { mutableLongStateOf(existing?.date ?: LocalDate.now().toEpochDay()) }
     var title by remember(k) { mutableStateOf(existing?.title ?: "") }
     var content by remember(k) { mutableStateOf(existing?.content ?: "") }
+    val allAtts by vm.attachments.collectAsStateWithLifecycle()
+    val atts = remember(k) { mutableStateListOf(*allAtts.filter { k != null && it.ownerType == Attachment.LESSON && it.ownerId == k }.toTypedArray()) }
     val error = if (subjectId == 0L) "Choisissez une matière." else if (title.isBlank()) "Ajoutez un titre." else null
     FormScreen(
         title = if (existing == null) "Nouveau contenu" else "Modifier le contenu",
         canSave = error == null, error = error,
         onDelete = existing?.let { { vm.deleteLesson(it); nav.back() } },
-        onSave = { vm.saveLesson(Lesson(existing?.id ?: 0, subjectId, date, title.trim(), content.trim())); nav.back() },
+        onSave = { vm.saveLesson(Lesson(existing?.id ?: 0, subjectId, date, title.trim(), content.trim()), atts.toList()); nav.back() },
     ) {
         SubjectSelect(subjects, subjectId) { subjectId = it }
         DateField("Date de la séance", date) { date = it }
         NpTextField(title, { title = it }, "Titre", keyboardOptions = capsKb)
         NpTextField(content, { content = it }, "Contenu de la séance", singleLine = false, minLines = 4, keyboardOptions = capsKb)
+        fr.notepro.app.ui.screens.AttachmentEditor(atts)
     }
 }
 
@@ -367,7 +384,7 @@ fun EventFormScreen(id: Long, defaultType: Int) {
     val events by vm.events.collectAsStateWithLifecycle()
     val existing = events.firstOrNull { it.id == id }
     val k = existing?.id
-    var type by remember(k) { mutableIntStateOf(existing?.type ?: defaultType.coerceIn(0, 4)) }
+    var type by remember(k) { mutableIntStateOf(existing?.type ?: defaultType.coerceIn(0, 5)) }
     var date by remember(k) { mutableLongStateOf(existing?.date ?: LocalDate.now().toEpochDay()) }
     var start by remember(k) { mutableIntStateOf(existing?.startMin ?: (8 * 60)) }
     var end by remember(k) { mutableIntStateOf(existing?.endMin ?: (9 * 60)) }
@@ -376,18 +393,29 @@ fun EventFormScreen(id: Long, defaultType: Int) {
     var justified by remember(k) { mutableStateOf(existing?.justified ?: false) }
     var author by remember(k) { mutableStateOf(existing?.author ?: "") }
     var comment by remember(k) { mutableStateOf(existing?.comment ?: "") }
-    val error = if (type == EventType.ABSENCE && end <= start) "L'heure de fin doit être après l'heure de début." else null
+    var endDate by remember(k) { mutableLongStateOf(existing?.endDate?.takeIf { it > 0 } ?: date) }
+    val subjects by vm.subjects.collectAsStateWithLifecycle()
+    val error = when {
+        type == EventType.ABSENCE && end <= start -> "L'heure de fin doit être après l'heure de début."
+        type == EventType.DISPENSE && endDate < date -> "La fin de la dispense doit être après le début."
+        type == EventType.DISPENSE && reason.isBlank() -> "Indiquez la matière concernée."
+        else -> null
+    }
     FormScreen(
         title = if (existing == null) "Nouvel événement" else "Modifier l'événement",
         canSave = error == null, error = error,
         onDelete = existing?.let { { vm.deleteEvent(it); nav.back() } },
         onSave = {
-            vm.saveEvent(SchoolEvent(existing?.id ?: 0, type, date, start, end, duration.toIntOrNull() ?: 0, reason.trim(), justified, author.trim(), comment.trim()))
+            vm.saveEvent(SchoolEvent(existing?.id ?: 0, type, date, start, end, duration.toIntOrNull() ?: 0, reason.trim(), justified, author.trim(), comment.trim(),
+                if (type == EventType.DISPENSE) endDate else 0))
             nav.back()
         },
     ) {
         SelectField("Type", EventType.labels.mapIndexed { i, l -> i to l }, type, { type = it })
-        DateField("Date", date) { date = it }
+        if (type == EventType.DISPENSE) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DateField("Du", date, Modifier.weight(1f)) { date = it; if (endDate < it) endDate = it }
+            DateField("Au", endDate, Modifier.weight(1f)) { endDate = it }
+        } else DateField("Date", date) { date = it }
         when (type) {
             EventType.ABSENCE -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TimeField("De", start, Modifier.weight(1f)) { start = it; if (end <= it) end = it + 60 }
@@ -397,9 +425,18 @@ fun EventFormScreen(id: Long, defaultType: Int) {
                 TimeField("Heure", start, Modifier.weight(1f)) { start = it }
                 NpTextField(duration, { duration = it.filter(Char::isDigit).take(3) }, "Retard", Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), suffix = "min")
             }
+            EventType.DISPENSE -> NpTextField(author, { author = it }, "Certificat de (médecin, infirmerie…)", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
             else -> NpTextField(author, { author = it }, "Donné par (professeur, CPE…)", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
         }
-        NpTextField(reason, { reason = it }, "Motif", keyboardOptions = capsKb)
+        NpTextField(reason, { reason = it }, if (type == EventType.DISPENSE) "Matière (ex. : EPS)" else "Motif", keyboardOptions = capsKb)
+        if (type == EventType.DISPENSE) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (listOf("EPS", "Natation") + subjects.map { it.name }).distinct().take(10).forEach { r ->
+                    FilterChip(selected = reason == r, onClick = { reason = r }, label = { Text(r, fontSize = 12.sp) })
+                }
+            }
+        }
         if (type == EventType.ABSENCE || type == EventType.LATE) {
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

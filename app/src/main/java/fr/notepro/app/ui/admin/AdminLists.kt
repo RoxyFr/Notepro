@@ -62,6 +62,8 @@ fun AdminHubScreen() {
         E(Icons.Default.Event, "Agenda", "${agenda.size} événement(s) — vacances, sorties…", "admin/agenda"),
         E(Icons.Default.Description, "Bulletins", "Appréciations par matière et générale", "bulletins"),
         E(Icons.Default.Restaurant, "Menu de la cantine", "Entrée, plat, dessert… par jour", "canteen"),
+        E(Icons.Default.FolderOpen, "Casier numérique", "Circulaires, autorisations, documents", "documents"),
+        E(Icons.Default.Handshake, "Rencontres parents-profs", "Créneaux de rendez-vous", "meetings"),
         E(Icons.Default.Forum, "Messagerie", "Discussions avec les profs et la vie scolaire", "messages"),
     )
     ScreenScaffold(title = "Personnalisation") { padding ->

@@ -102,6 +102,25 @@ interface BaseDao<T> {
     @Query("DELETE FROM appraisals") suspend fun clear()
 }
 
+@Dao interface AttachmentDao : BaseDao<Attachment> {
+    @Query("SELECT * FROM attachments ORDER BY id") fun all(): Flow<List<Attachment>>
+    @Query("SELECT * FROM attachments") suspend fun list(): List<Attachment>
+    @Query("DELETE FROM attachments WHERE ownerType = :type AND ownerId = :id") suspend fun deleteFor(type: Int, id: Long)
+    @Query("DELETE FROM attachments") suspend fun clear()
+}
+
+@Dao interface DocumentDao : BaseDao<SchoolDocument> {
+    @Query("SELECT * FROM documents ORDER BY date DESC, id DESC") fun all(): Flow<List<SchoolDocument>>
+    @Query("SELECT * FROM documents") suspend fun list(): List<SchoolDocument>
+    @Query("DELETE FROM documents") suspend fun clear()
+}
+
+@Dao interface MeetingDao : BaseDao<Meeting> {
+    @Query("SELECT * FROM meetings ORDER BY date, startMin") fun all(): Flow<List<Meeting>>
+    @Query("SELECT * FROM meetings") suspend fun list(): List<Meeting>
+    @Query("DELETE FROM meetings") suspend fun clear()
+}
+
 @Dao interface SettingDao : BaseDao<Setting> {
     @Query("SELECT * FROM settings") fun all(): Flow<List<Setting>>
     @Query("SELECT * FROM settings") suspend fun list(): List<Setting>
@@ -111,12 +130,13 @@ interface BaseDao<T> {
 @Database(
     entities = [Teacher::class, Subject::class, Course::class, Homework::class, Grade::class,
         Lesson::class, SchoolEvent::class, Info::class, Setting::class, AgendaEvent::class,
-        CanteenMenu::class, Conversation::class, ChatMessage::class, Appraisal::class],
+        CanteenMenu::class, Conversation::class, ChatMessage::class, Appraisal::class,
+        Attachment::class, SchoolDocument::class, Meeting::class],
     // IMPORTANT : à chaque changement de structure, incrémenter la version ET ajouter une migration,
     // pour que les mises à jour de l'application conservent toutes les données.
-    version = 4,
+    version = 5,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun teachers(): TeacherDao
@@ -133,6 +153,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun conversations(): ConversationDao
     abstract fun chat(): MessageDao
     abstract fun appraisals(): AppraisalDao
+    abstract fun attachments(): AttachmentDao
+    abstract fun documents(): DocumentDao
+    abstract fun meetings(): MeetingDao
 
     companion object {
         fun create(context: Context): AppDatabase =

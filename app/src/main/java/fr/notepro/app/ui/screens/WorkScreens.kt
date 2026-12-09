@@ -58,6 +58,7 @@ private fun LessonList() {
     val nav = LocalAppNav.current
     val refs = rememberRefs()
     val lessons by vm.lessons.collectAsStateWithLifecycle()
+    val atts by vm.attachments.collectAsStateWithLifecycle()
     if (lessons.isEmpty()) { EmptyState("Aucun contenu de cours saisi.", Icons.AutoMirrored.Filled.MenuBook); return }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
         lessons.groupBy { it.date }.forEach { (date, list) ->
@@ -68,6 +69,7 @@ private fun LessonList() {
                         Text(refs.name(l.subjectId), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text(l.title, fontWeight = FontWeight.Medium)
                         if (l.content.isNotBlank()) Text(l.content, fontSize = 13.5.sp, color = TextSoft)
+                        AttachmentChips(atts.filter { it.ownerType == Attachment.LESSON && it.ownerId == l.id })
                     }
                 }
             }

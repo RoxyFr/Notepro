@@ -39,6 +39,7 @@ fun eventColor(type: Int) = when (type) {
     EventType.LATE -> Orange
     EventType.PUNISHMENT -> Color(0xFF8E2424)
     EventType.OBSERVATION -> Color(0xFF3F7FD6)
+    EventType.DISPENSE -> Color(0xFF7E57C2)
     else -> Green
 }
 
@@ -54,10 +55,11 @@ fun EventRow(e: SchoolEvent, onClick: () -> Unit) {
             when (e.type) {
                 EventType.ABSENCE -> "$d de ${hm(e.startMin)} à ${hm(e.endMin)}"
                 EventType.LATE -> "$d à ${hm(e.startMin)} • ${e.durationMin} min"
+                EventType.DISPENSE -> if (e.endDate > e.date) "Du ${e.date.day().shortDayFr()} au ${e.endDate.day().shortDayFr()}" else d
                 else -> d
             }, fontSize = 13.sp,
         )
-        if (e.reason.isNotBlank()) Text("Motif : ${e.reason}", fontSize = 13.sp, color = TextSoft)
+        if (e.reason.isNotBlank()) Text((if (e.type == EventType.DISPENSE) "Matière : " else "Motif : ") + e.reason, fontSize = 13.sp, color = TextSoft)
         if (e.author.isNotBlank()) Text(e.author, fontSize = 12.5.sp, color = TextSoft)
         if (e.comment.isNotBlank()) Text(e.comment, fontSize = 12.5.sp, color = TextSoft)
     }
@@ -170,11 +172,11 @@ fun SchoolLifeScreen(initialTab: Int) {
     val nav = LocalAppNav.current
     val events by vm.events.collectAsStateWithLifecycle()
     var tab by rememberSaveable(initialTab) { mutableIntStateOf(initialTab) }
-    val types = listOf(null, EventType.PUNISHMENT, EventType.OBSERVATION, EventType.ENCOURAGEMENT)
+    val types = listOf(null, EventType.PUNISHMENT, EventType.OBSERVATION, EventType.ENCOURAGEMENT, EventType.DISPENSE)
     val list = events.filter { types[tab] == null || it.type == types[tab] }
     ScreenScaffold(title = "Vie scolaire", fab = { AddFab("Ajouter") { nav.push("admin/event/0?type=${types[tab] ?: 3}") } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            NpTabs(listOf("Récapitulatif", "Punitions", "Observations", "Encouragements"), tab) { tab = it }
+            NpTabs(listOf("Récapitulatif", "Punitions", "Observations", "Encouragements", "Dispenses"), tab) { tab = it }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (tab == 0) item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,7 +184,7 @@ fun SchoolLifeScreen(initialTab: Int) {
                             EventType.labels.take(3).forEachIndexed { i, l -> CounterBox(l + "s", "${events.count { it.type == i }}", eventColor(i), Modifier.weight(1f)) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            (3..4).forEach { i -> CounterBox(EventType.labels[i] + "s", "${events.count { it.type == i }}", eventColor(i), Modifier.weight(1f)) }
+                            (3..5).forEach { i -> CounterBox(EventType.labels[i] + "s", "${events.count { it.type == i }}", eventColor(i), Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -300,6 +302,15 @@ fun SettingsScreen() {
                 HorizontalDivider(color = DividerColor)
                 SettingsRow(Icons.Default.Tune, "Personnalisation", "Modifier l'emploi du temps, les matières, les notes…") { nav.goTop("admin") }
             }
+            SectionHeader("Connexion et notifications")
+            NpCard {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                    SwitchRow("Écran de connexion au lancement", profile.loginScreen, "Purement visuel, aucun mot de passe vérifié") { vm.setSetting("loginScreen", it.toString()) }
+                    SwitchRow("Nouvelle note", profile.notifGrades) { vm.setSetting("notifGrades", it.toString()) }
+                    SwitchRow("Devoirs pour demain", profile.notifHomework, "Rappel chaque soir à 18h") { vm.setSetting("notifHomework", it.toString()) }
+                    SwitchRow("Nouveau message", profile.notifMessages) { vm.setSetting("notifMessages", it.toString()) }
+                }
+            }
             SectionHeader("Apparence")
             NpCard {
                 Column(Modifier.padding(14.dp)) {
@@ -326,7 +337,7 @@ fun SettingsScreen() {
             SectionHeader("À propos")
             NpCard {
                 Column(Modifier.padding(14.dp)) {
-                    Text("Notepro 1.0", fontWeight = FontWeight.Bold)
+                    Text("Notepro 1.8", fontWeight = FontWeight.Bold)
                     Text("Application de vie scolaire fictive et personnalisable. Fonctionne entièrement hors ligne : aucune connexion à un établissement, aucun compte. Toutes les données sont stockées uniquement sur cet appareil.", fontSize = 13.sp, color = TextSoft)
                 }
             }

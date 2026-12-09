@@ -157,6 +157,39 @@ object SeedData {
             ))
         }
     }
+
+    /** Exemples 1.8 : casier, rencontres ; et pour une démo neuve, dispense + notes min/max. */
+    suspend fun insertV5(db: AppDatabase, full: Boolean) {
+        val today = LocalDate.now()
+        if (db.documents().list().isEmpty()) db.documents().insertAll(listOf(
+            SchoolDocument(title = "Calendrier des conseils de classe", category = "Circulaire", author = "Direction", date = today.minusDays(3).toEpochDay()),
+            SchoolDocument(title = "Autorisation de sortie — musée", category = "Autorisation", author = "Vie scolaire", date = today.minusDays(6).toEpochDay()),
+            SchoolDocument(title = "Règlement intérieur", category = "Règlement", author = "Direction", date = today.minusDays(60).toEpochDay(), read = true),
+            SchoolDocument(title = "Ressources pour réviser le brevet", category = "Cours", author = "CDI", date = today.minusDays(10).toEpochDay(),
+                uri = "https://www.education.gouv.fr", isLink = true, read = true),
+        ))
+        if (db.meetings().list().isEmpty()) {
+            val teachers = db.teachers().list().map { it.name }
+            db.meetings().insertAll(listOf(
+                Meeting(participant = teachers.getOrElse(0) { "Professeur principal" }, title = "Rencontre parents-professeurs",
+                    date = today.plusDays(9).toEpochDay(), startMin = 17 * 60 + 20, durationMin = 10, place = "Salle 104", status = 1),
+                Meeting(participant = teachers.getOrElse(1) { "CPE" }, title = "Rencontre parents-professeurs",
+                    date = today.plusDays(9).toEpochDay(), startMin = 17 * 60 + 40, durationMin = 10, place = "Salle 210"),
+            ))
+        }
+        if (!full) return
+        db.events().upsert(SchoolEvent(type = EventType.DISPENSE, date = today.minusDays(2).toEpochDay(), startMin = 0, endMin = 0,
+            durationMin = 0, reason = "EPS", justified = true, author = "Infirmerie", comment = "Entorse de la cheville", endDate = today.plusDays(12).toEpochDay()))
+        val rnd = java.util.Random(42)
+        db.grades().insertAll(db.grades().list().map { g ->
+            if (g.special != GradeSpecial.NORMAL || g.classMin != null) g else {
+                val avg = g.classAverage ?: g.value
+                val lo = (minOf(g.value, avg) - 2 - rnd.nextInt(5)).coerceAtLeast(0.0)
+                val hi = (maxOf(g.value, avg) + 1 + rnd.nextInt(4)).coerceAtMost(g.scale)
+                g.copy(classMin = Math.round(lo * 2) / 2.0, classMax = Math.round(hi * 2) / 2.0)
+            }
+        })
+    }
 }
 
 private operator fun <T> List<T>.component6() = this[5]

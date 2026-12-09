@@ -66,14 +66,16 @@ private val MENU = listOf(
     MenuEntry("Emploi du temps", Icons.Default.CalendarMonth, "timetable"),
     MenuEntry("Cahier de textes", Icons.AutoMirrored.Filled.MenuBook, "textbook/0", listOf("Contenu des cours" to "textbook/0", "Travail à faire" to "textbook/1")),
     MenuEntry("Travail à faire", Icons.AutoMirrored.Filled.Assignment, "homework"),
-    MenuEntry("Notes", Icons.Default.Grade, "grades/0", listOf("Détail des notes" to "grades/0", "Par date" to "grades/1", "Moyennes" to "grades/2", "Évaluations à venir" to "evaluations")),
+    MenuEntry("Notes", Icons.Default.Grade, "grades/0", listOf("Détail des notes" to "grades/0", "Par date" to "grades/1", "Moyennes" to "grades/2", "Graphiques" to "grades/3", "Évaluations à venir" to "evaluations")),
     MenuEntry("Bulletins", Icons.Default.Description, "bulletins"),
     MenuEntry("Matières", Icons.Default.Category, "subjects"),
     MenuEntry("Absences", Icons.Default.EventBusy, "absences"),
-    MenuEntry("Vie scolaire", Icons.Default.Groups, "schoollife/0", listOf("Récapitulatif" to "schoollife/0", "Punitions" to "schoollife/1", "Observations" to "schoollife/2", "Encouragements" to "schoollife/3")),
+    MenuEntry("Vie scolaire", Icons.Default.Groups, "schoollife/0", listOf("Récapitulatif" to "schoollife/0", "Punitions" to "schoollife/1", "Observations" to "schoollife/2", "Encouragements" to "schoollife/3", "Dispenses" to "schoollife/4")),
     MenuEntry("Agenda", Icons.Default.Event, "agenda"),
     MenuEntry("Messagerie", Icons.Default.Forum, "messages"),
     MenuEntry("Menu de la cantine", Icons.Default.Restaurant, "canteen"),
+    MenuEntry("Casier numérique", Icons.Default.FolderOpen, "documents"),
+    MenuEntry("Rencontres parents-profs", Icons.Default.Handshake, "meetings"),
     MenuEntry("Informations", Icons.Default.Campaign, "infos"),
     MenuEntry("Personnalisation", Icons.Default.Tune, "admin", listOf(
         "Vue d'ensemble" to "admin", "Profil de l'élève" to "admin/profile", "Matières" to "admin/subjects",
@@ -93,6 +95,15 @@ fun NoteproRoot(vm: AppViewModel) {
     val nav = remember(controller) { AppNav(controller) { scope.launch { drawerState.open() } } }
     val snackbar = remember { SnackbarHostState() }
     val message by vm.messages.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    var loggedIn by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val openRoute by vm.openRoute.collectAsStateWithLifecycle()
+    LaunchedEffect(openRoute) { openRoute?.let { nav.goTop(it); vm.openRoute.value = null } }
+    val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
     LaunchedEffect(message) {
         message?.let { snackbar.showSnackbar(it); vm.consumeMessage() }
     }
@@ -118,6 +129,10 @@ fun NoteproRoot(vm: AppViewModel) {
                     Box(Modifier.fillMaxSize()) {
                         AppNavHost(controller)
                         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+                        if (profile.loginScreen && !loggedIn) fr.notepro.app.ui.screens.LoginScreen(profile) { id ->
+                            if (id != profile.loginId) vm.setSetting("loginId", id)
+                            loggedIn = true
+                        }
                     }
                 }
             }
@@ -193,7 +208,7 @@ private fun DrawerContent(vm: AppViewModel, currentRoute: String, onNavigate: (S
                 if (entry.route == "infos") HorizontalDivider(Modifier.padding(vertical = 4.dp), color = CardBorder)
             }
             Spacer(Modifier.height(12.dp))
-            Text("Notepro 1.7 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+            Text("Notepro 1.8 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
             Spacer(Modifier.navigationBarsPadding())
         }
     }
@@ -230,6 +245,10 @@ private fun AppNavHost(controller: NavHostController) {
         composable("messages/new") { NewConversationScreen() }
         composable("conversation/{id}", idArg) { ConversationScreen(it.arguments?.getLong("id") ?: 0) }
         composable("bulletins") { BulletinScreen() }
+        composable("documents") { DocumentsScreen() }
+        composable("admin/document/{id}", idArg) { DocumentFormScreen(it.arguments?.getLong("id") ?: 0) }
+        composable("meetings") { MeetingsScreen() }
+        composable("admin/meeting/{id}", idArg) { MeetingFormScreen(it.arguments?.getLong("id") ?: 0) }
         composable("admin/agenda") { AdminAgendaScreen() }
         composable("admin/agenda/{id}", idArg) { AgendaFormScreen(it.arguments?.getLong("id") ?: 0) }
 

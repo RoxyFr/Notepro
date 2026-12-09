@@ -1,5 +1,6 @@
 package fr.notepro.app.ui.screens
 
+import androidx.compose.ui.text.drawText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -54,7 +55,7 @@ fun GradesScreen(initialTab: Int) {
         fab = { AddFab("Note") { nav.push("admin/grade/0") } },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            NpTabs(listOf("Par matière", "Par date", "Moyennes"), tab) { tab = it }
+            NpTabs(listOf("Par matière", "Par date", "Moyennes", "Graphiques"), tab) { tab = it }
             PeriodChips(profile, period) { period = it }
             HorizontalDivider(color = CardBorder)
             if (list.isEmpty()) { EmptyState("Aucune note pour cette période.", Icons.Default.Grade); return@Column }
@@ -86,7 +87,8 @@ fun GradesScreen(initialTab: Int) {
                     }
                     item { Spacer(Modifier.navigationBarsPadding().height(70.dp)) }
                 }
-                else -> AveragesTab(list, refs)
+                2 -> AveragesTab(list, refs)
+                else -> ChartsTab(grades, list, refs, profile)
             }
         }
     }
@@ -103,6 +105,12 @@ fun GradesScreen(initialTab: Int) {
                     Text("Le ${g.date.day().longFrYear()}", color = TextSoft, fontSize = 13.sp)
                     Text("Coefficient : ${num(g.coefficient)}", fontSize = 13.sp)
                     g.classAverage?.let { Text("Moyenne de la classe : ${num(it)}", fontSize = 13.sp) }
+                    g.classMax?.let { Text("Note la plus haute : ${num(it)}", fontSize = 13.sp) }
+                    g.classMin?.let { Text("Note la plus basse : ${num(it)}", fontSize = 13.sp) }
+                    if (g.special == 0 && g.classMin != null && g.classMax != null && g.classMax > g.classMin) {
+                        Spacer(Modifier.height(8.dp))
+                        GradeRangeBar(g)
+                    }
                     if (g.comment.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text("« ${g.comment} »", fontSize = 13.5.sp) }
                 }
             },
@@ -122,6 +130,8 @@ fun GradeLine(g: Grade, refs: Refs?, onClick: () -> Unit) {
             if (g.coefficient != 1.0) "Coef. ${num(g.coefficient)}" else null,
             g.classAverage?.let { "Moy. classe ${num(it)}" },
         ).joinToString(" • ")
+        val range = listOfNotNull(g.classMax?.let { "+ haute ${num(it)}" }, g.classMin?.let { "+ basse ${num(it)}" }).joinToString(" • ")
+        if (range.isNotBlank()) Text(range, fontSize = 12.sp, color = TextSoft)
         if (meta.isNotBlank()) Text(meta, fontSize = 12.sp, color = TextSoft)
         if (g.comment.isNotBlank()) Text(g.comment, fontSize = 12.sp, color = TextSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -278,5 +288,123 @@ private fun SubjectHomework(id: Long, refs: Refs) {
             if (i > 0) HorizontalDivider(color = DividerColor)
             HomeworkRow(h, refs, showDate = true, onToggle = { vm.setHomeworkDone(h.id, it) }, onClick = { nav.push("admin/homework/${h.id}") })
         }
+    }
+}
+
+/** Barre min — max de la classe, avec la position de l'élève et de la moyenne de classe. */
+@Composable
+private fun GradeRangeBar(g: Grade) {
+    val min = g.classMin ?: return; val max = g.classMax ?: return
+    fun pos(v: Double) = ((v - min) / (max - min)).toFloat().coerceIn(0f, 1f)
+    val green = Green; val track = Track; val soft = TextSoft
+    Column {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(22.dp)) {
+            val y = size.height / 2
+            drawLine(track, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            g.classAverage?.let { drawCircle(soft, 5.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * pos(it), y)) }
+            drawCircle(green, 8.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * pos(g.value), y))
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Text(num(min), fontSize = 11.sp, color = TextSoft, modifier = Modifier.weight(1f))
+            Text("● élève   ● classe", fontSize = 11.sp, color = TextSoft)
+            Text(num(max), fontSize = 11.sp, color = TextSoft, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
+    }
+}
+
+@Composable
+private fun ChartsTab(all: List<Grade>, list: List<Grade>, refs: Refs, profile: Profile) {
+    val periods = (1..profile.periodCount).toList()
+    fun generalOf(gs: List<Grade>): Pair<Double?, Double?> {
+        val by = gs.groupBy { it.subjectId }
+        val s = by.mapNotNull { average(it.value) }; val c = by.mapNotNull { classAverage(it.value) }
+        return (s.takeIf { it.isNotEmpty() }?.average()) to (c.takeIf { it.isNotEmpty() }?.average())
+    }
+    val evolution = periods.map { p -> generalOf(all.filter { it.period == p }) }
+    val bySubject = list.groupBy { it.subjectId }.mapNotNull { (sid, gs) -> average(gs)?.let { Triple(sid, it, classAverage(gs)) } }.sortedBy { refs.name(it.first) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            NpCard {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Évolution de la moyenne générale", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Spacer(Modifier.height(10.dp))
+                    LineChart(periods.map { profile.periodName(it).replace(profile.periodLabel, profile.periodLabel.take(4) + ".") },
+                        evolution.map { it.first }, evolution.map { it.second })
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 6.dp)) {
+                        Legend(Green, "Élève"); Legend(TextSoft, "Classe")
+                    }
+                }
+            }
+        }
+        item {
+            NpCard {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Moyennes par matière", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                        Legend(Green, "Élève"); Legend(TextSoft.copy(alpha = .6f), "Classe")
+                    }
+                    if (bySubject.isEmpty()) Text("Aucune note pour cette période.", color = TextSoft, fontSize = 13.sp)
+                    bySubject.forEach { (sid, avg, cls) ->
+                        Text(refs.name(sid), fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 8.dp))
+                        HBar(avg, refs.color(sid), num(avg))
+                        cls?.let { HBar(it, TextSoft.copy(alpha = .6f), num(it)) }
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.navigationBarsPadding().height(70.dp)) }
+    }
+}
+
+@Composable
+private fun Legend(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(color)); Spacer(Modifier.width(5.dp))
+        Text(label, fontSize = 12.sp, color = TextSoft)
+    }
+}
+
+@Composable
+private fun HBar(value: Double, color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
+        Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(Track)) {
+            Box(Modifier.fillMaxWidth((value / 20.0).toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(color))
+        }
+        Text(label, fontSize = 12.sp, modifier = Modifier.width(48.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
+}
+
+/** Courbe sur 20 : élève (vert) et classe (gris), un point par période. */
+@Composable
+private fun LineChart(labels: List<String>, student: List<Double?>, klass: List<Double?>) {
+    val green = Green; val soft = TextSoft; val grid = DividerColor
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val textStyle = androidx.compose.ui.text.TextStyle(fontSize = 10.sp, color = TextSoft)
+    val valueStyle = androidx.compose.ui.text.TextStyle(fontSize = 10.sp, color = Green, fontWeight = FontWeight.Bold)
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(180.dp)) {
+        val left = 26.dp.toPx(); val bottom = size.height - 18.dp.toPx(); val top = 8.dp.toPx(); val right = size.width - 12.dp.toPx()
+        fun x(i: Int) = if (labels.size == 1) (left + right) / 2 else left + (right - left) * i / (labels.size - 1)
+        fun y(v: Double) = bottom - (bottom - top) * (v / 20.0).toFloat()
+        listOf(0, 5, 10, 15, 20).forEach { v ->
+            drawLine(grid, androidx.compose.ui.geometry.Offset(left, y(v.toDouble())), androidx.compose.ui.geometry.Offset(right, y(v.toDouble())), 1f)
+            val t = measurer.measure("$v", textStyle)
+            drawText(t, topLeft = androidx.compose.ui.geometry.Offset(left - t.size.width - 4.dp.toPx(), y(v.toDouble()) - t.size.height / 2))
+        }
+        labels.forEachIndexed { i, l ->
+            val t = measurer.measure(l, textStyle)
+            drawText(t, topLeft = androidx.compose.ui.geometry.Offset(x(i) - t.size.width / 2, bottom + 4.dp.toPx()))
+        }
+        fun series(vals: List<Double?>, color: Color, width: Float, labelsOn: Boolean) {
+            val pts = vals.mapIndexedNotNull { i, v -> v?.let { androidx.compose.ui.geometry.Offset(x(i), y(it)) } }
+            pts.zipWithNext().forEach { (a, b) -> drawLine(color, a, b, width, cap = androidx.compose.ui.graphics.StrokeCap.Round) }
+            pts.forEach { drawCircle(color, width * 1.4f, it) }
+            if (labelsOn) vals.forEachIndexed { i, v -> if (v != null) {
+                val t = measurer.measure(num(v), valueStyle)
+                drawText(t, topLeft = androidx.compose.ui.geometry.Offset(x(i) - t.size.width / 2, y(v) - t.size.height - 6.dp.toPx()))
+            } }
+        }
+        series(klass, soft, 2.dp.toPx(), false)
+        series(student, green, 3.dp.toPx(), true)
     }
 }

@@ -27,6 +27,12 @@ data class Profile(
     val photoVersion: Long = 0,
     /** "S" = Semaine S1 / S2, "AB" = Semaine A / B */
     val weekNaming: String = "S",
+    /** Faux écran de connexion au lancement */
+    val loginScreen: Boolean = true,
+    val loginId: String = "",
+    val notifGrades: Boolean = true,
+    val notifHomework: Boolean = true,
+    val notifMessages: Boolean = true,
 ) {
     fun isWeekA(date: LocalDate): Boolean {
         val weeks = ChronoUnit.WEEKS.between(LocalDate.ofEpochDay(weekARef), mondayOf(date))
@@ -58,6 +64,11 @@ data class Profile(
             themeMode = map["themeMode"] ?: "system",
             photoVersion = map["photoVersion"]?.toLongOrNull() ?: 0,
             weekNaming = map["weekNaming"] ?: "S",
+            loginScreen = map["loginScreen"]?.toBoolean() ?: true,
+            loginId = map["loginId"] ?: "",
+            notifGrades = map["notifGrades"]?.toBoolean() ?: true,
+            notifHomework = map["notifHomework"]?.toBoolean() ?: true,
+            notifMessages = map["notifMessages"]?.toBoolean() ?: true,
         )
     }
 
@@ -67,7 +78,8 @@ data class Profile(
         "periodCount" to periodCount.toString(), "periodLabel" to periodLabel,
         "abEnabled" to abEnabled.toString(), "weekARef" to weekARef.toString(),
         "memo" to memo, "themeMode" to themeMode, "photoVersion" to photoVersion.toString(),
-        "weekNaming" to weekNaming,
+        "weekNaming" to weekNaming, "loginScreen" to loginScreen.toString(), "loginId" to loginId,
+        "notifGrades" to notifGrades.toString(), "notifHomework" to notifHomework.toString(), "notifMessages" to notifMessages.toString(),
     )
 }
 
@@ -102,6 +114,7 @@ class Repository(val db: AppDatabase) {
         db.subjects().clear(); db.teachers().clear(); db.events().clear(); db.infos().clear()
         db.agenda().clear()
         db.canteen().clear(); db.chat().clear(); db.conversations().clear(); db.appraisals().clear()
+        db.attachments().clear(); db.documents().clear(); db.meetings().clear()
     }
 
     suspend fun resetAll(withDemo: Boolean) {
@@ -109,7 +122,8 @@ class Repository(val db: AppDatabase) {
             clearAll()
             db.settings().clear()
             if (withDemo) SeedData.insert(db)
-            db.settings().upsert(Setting("seeded", "true")); db.settings().upsert(Setting("seededV4", "true"))
+            if (withDemo) SeedData.insertV5(db, full = true)
+            db.settings().upsert(Setting("seeded", "true")); db.settings().upsert(Setting("seededV4", "true")); db.settings().upsert(Setting("seededV5", "true"))
         }
     }
 
@@ -120,6 +134,9 @@ class Repository(val db: AppDatabase) {
         else if (db.settings().list().none { it.key == "seededV4" } && db.canteen().list().isEmpty() && db.conversations().list().isEmpty())
             SeedData.insertExtras(db, withAppraisals = false)
         db.settings().upsert(Setting("seededV4", "true"))
+        // Mise à jour 1.8 : exemples de casier et de rencontres, une seule fois
+        if (db.settings().list().none { it.key == "seededV5" }) SeedData.insertV5(db, full = false)
+        db.settings().upsert(Setting("seededV5", "true"))
     }
 
     // ---------- Sauvegarde JSON ----------
@@ -127,7 +144,7 @@ class Repository(val db: AppDatabase) {
     suspend fun exportJson(): String {
         val root = JSONObject()
         root.put("app", "Notepro")
-        root.put("version", 4)
+        root.put("version", 5)
         root.put("exportedAt", LocalDate.now().toString())
         root.put("teachers", JSONArray(db.teachers().list().map { JSONObject().put("id", it.id).put("name", it.name) }))
         root.put("subjects", JSONArray(db.subjects().list().map {
@@ -148,6 +165,7 @@ class Repository(val db: AppDatabase) {
             JSONObject().put("id", it.id).put("subjectId", it.subjectId).put("title", it.title).put("date", it.date)
                 .put("value", it.value).put("scale", it.scale).put("coefficient", it.coefficient)
                 .putOpt("classAverage", it.classAverage).put("comment", it.comment).put("period", it.period).put("special", it.special)
+                .putOpt("classMin", it.classMin).putOpt("classMax", it.classMax)
         }))
         root.put("lessons", JSONArray(db.lessons().list().map {
             JSONObject().put("id", it.id).put("subjectId", it.subjectId).put("date", it.date).put("title", it.title).put("content", it.content)
@@ -155,7 +173,7 @@ class Repository(val db: AppDatabase) {
         root.put("events", JSONArray(db.events().list().map {
             JSONObject().put("id", it.id).put("type", it.type).put("date", it.date).put("startMin", it.startMin)
                 .put("endMin", it.endMin).put("durationMin", it.durationMin).put("reason", it.reason)
-                .put("justified", it.justified).put("author", it.author).put("comment", it.comment)
+                .put("justified", it.justified).put("author", it.author).put("comment", it.comment).put("endDate", it.endDate)
         }))
         root.put("infos", JSONArray(db.infos().list().map {
             JSONObject().put("id", it.id).put("title", it.title).put("author", it.author).put("date", it.date)
@@ -178,6 +196,17 @@ class Repository(val db: AppDatabase) {
         }))
         root.put("appraisals", JSONArray(db.appraisals().list().map {
             JSONObject().put("id", it.id).put("period", it.period).put("subjectId", it.subjectId).put("text", it.text)
+        }))
+        root.put("attachments", JSONArray(db.attachments().list().map {
+            JSONObject().put("id", it.id).put("ownerType", it.ownerType).put("ownerId", it.ownerId).put("name", it.name).put("uri", it.uri).put("isLink", it.isLink)
+        }))
+        root.put("documents", JSONArray(db.documents().list().map {
+            JSONObject().put("id", it.id).put("title", it.title).put("category", it.category).put("author", it.author).put("date", it.date)
+                .put("uri", it.uri).put("isLink", it.isLink).put("read", it.read)
+        }))
+        root.put("meetings", JSONArray(db.meetings().list().map {
+            JSONObject().put("id", it.id).put("participant", it.participant).put("title", it.title).put("date", it.date).put("startMin", it.startMin)
+                .put("durationMin", it.durationMin).put("place", it.place).put("status", it.status).put("note", it.note)
         }))
         root.put("settings", JSONArray(db.settings().list().map { JSONObject().put("key", it.key).put("value", it.value) }))
         return root.toString(2)
@@ -206,12 +235,12 @@ class Repository(val db: AppDatabase) {
         val grades = arr("grades").map {
             Grade(it.getLong("id"), it.getLong("subjectId"), it.optString("title"), it.getLong("date"), it.optDouble("value", 0.0),
                 it.optDouble("scale", 20.0), it.optDouble("coefficient", 1.0), it.optDoubleOrNull("classAverage"),
-                it.optString("comment"), it.optInt("period", 1), it.optInt("special"))
+                it.optString("comment"), it.optInt("period", 1), it.optInt("special"), it.optDoubleOrNull("classMin"), it.optDoubleOrNull("classMax"))
         }
         val lessons = arr("lessons").map { Lesson(it.getLong("id"), it.getLong("subjectId"), it.getLong("date"), it.optString("title"), it.optString("content")) }
         val events = arr("events").map {
             SchoolEvent(it.getLong("id"), it.getInt("type"), it.getLong("date"), it.optInt("startMin"), it.optInt("endMin"),
-                it.optInt("durationMin"), it.optString("reason"), it.optBoolean("justified"), it.optString("author"), it.optString("comment"))
+                it.optInt("durationMin"), it.optString("reason"), it.optBoolean("justified"), it.optString("author"), it.optString("comment"), it.optLong("endDate"))
         }
         val infos = arr("infos").map {
             Info(it.getLong("id"), it.getString("title"), it.optString("author"), it.getLong("date"), it.optString("content"),
@@ -228,6 +257,15 @@ class Repository(val db: AppDatabase) {
         }
         val conversations = arr("conversations").map { Conversation(it.getLong("id"), it.getString("subject"), it.optString("participant"), it.optBoolean("read", true)) }
         val messages = arr("messages").map { ChatMessage(it.getLong("id"), it.getLong("conversationId"), it.optBoolean("fromMe"), it.optString("text"), it.optLong("sentAt")) }
+        val attachments = arr("attachments").map { Attachment(it.getLong("id"), it.getInt("ownerType"), it.getLong("ownerId"), it.optString("name"), it.optString("uri"), it.optBoolean("isLink")) }
+        val documents = arr("documents").map {
+            SchoolDocument(it.getLong("id"), it.optString("title"), it.optString("category"), it.optString("author"), it.optLong("date"),
+                it.optString("uri"), it.optBoolean("isLink"), it.optBoolean("read"))
+        }
+        val meetings = arr("meetings").map {
+            Meeting(it.getLong("id"), it.optString("participant"), it.optString("title"), it.optLong("date"), it.optInt("startMin"),
+                it.optInt("durationMin", 10), it.optString("place"), it.optInt("status"), it.optString("note"))
+        }
         val appraisals = arr("appraisals").map { Appraisal(it.getLong("id"), it.optInt("period", 1), it.optLong("subjectId"), it.optString("text")) }
 
         db.withTransaction {
@@ -238,7 +276,8 @@ class Repository(val db: AppDatabase) {
             db.agenda().insertAll(agenda)
             db.canteen().insertAll(canteen); db.conversations().insertAll(conversations)
             db.chat().insertAll(messages); db.appraisals().insertAll(appraisals)
-            db.settings().upsert(Setting("seeded", "true")); db.settings().upsert(Setting("seededV4", "true"))
+            db.attachments().insertAll(attachments); db.documents().insertAll(documents); db.meetings().insertAll(meetings)
+            db.settings().upsert(Setting("seeded", "true")); db.settings().upsert(Setting("seededV4", "true")); db.settings().upsert(Setting("seededV5", "true"))
         }
     }
 }

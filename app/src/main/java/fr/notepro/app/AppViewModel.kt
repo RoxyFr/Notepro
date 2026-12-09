@@ -42,6 +42,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val conversations = db.conversations().all().state()
     val chat = db.chat().all().state()
     val appraisals = db.appraisals().all().state()
+    val attachments = db.attachments().all().state()
+    val documents = db.documents().all().state()
+    val meetings = db.meetings().all().state()
     val profile: StateFlow<Profile> = db.settings().all()
         .map { list -> Profile.from(list.associate { it.key to it.value }) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Profile())
@@ -56,7 +59,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             kotlinx.coroutines.flow.combine(db.courses().all(), db.subjects().all(), db.agenda().all(), db.settings().all()) { _, _, _, _ -> }
                 .collect { fr.notepro.app.widget.TodayWidget.refresh(getApplication()) }
         }
+        // Widgets « Travail à faire » et « Dernières notes »
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(db.homework().all(), db.grades().all(), db.subjects().all()) { _, _, _ -> }
+                .collect { fr.notepro.app.widget.ListWidget.refreshAll(getApplication()) }
+        }
+        fr.notepro.app.notif.Notifier.scheduleReminder(getApplication())
     }
+
+    /** Écran à ouvrir depuis une notification ou un widget. */
+    val openRoute = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     private fun io(block: suspend () -> Unit) = viewModelScope.launch {
         try { block() } catch (e: Exception) { toast("Erreur : ${e.message}") }
@@ -74,17 +86,45 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteCourse(c: Course) = io { db.courses().delete(c) }
 
     // Devoirs
-    fun saveHomework(h: Homework) = io { db.homework().upsert(h) }
-    fun deleteHomework(h: Homework) = io { db.homework().delete(h) }
+    fun saveHomework(h: Homework, atts: List<Attachment>? = null) = io {
+        val id = if (h.id == 0L) db.homework().upsert(h) else { db.homework().upsert(h); h.id }
+        if (atts != null) syncAttachments(Attachment.HOMEWORK, id, atts)
+    }
+    fun deleteHomework(h: Homework) = io { db.homework().delete(h); db.attachments().deleteFor(Attachment.HOMEWORK, h.id) }
     fun setHomeworkDone(id: Long, done: Boolean) = io { db.homework().setDone(id, done) }
 
     // Notes
-    fun saveGrade(g: Grade) = io { db.grades().upsert(g) }
+    fun saveGrade(g: Grade) = io {
+        db.grades().upsert(g)
+        if (g.id == 0L && profile.value.notifGrades) {
+            val subject = db.subjects().list().firstOrNull { it.id == g.subjectId }?.name ?: "Matière"
+            val value = if (g.special == GradeSpecial.NORMAL) "${fr.notepro.app.util.num(g.value)}/${fr.notepro.app.util.num(g.scale)}"
+                else GradeSpecial.labels.getOrElse(g.special) { "" }
+            fr.notepro.app.notif.Notifier.newGrade(getApplication(), subject, value, g.title)
+        }
+    }
     fun deleteGrade(g: Grade) = io { db.grades().delete(g) }
 
     // Contenu des cours
-    fun saveLesson(l: Lesson) = io { db.lessons().upsert(l) }
-    fun deleteLesson(l: Lesson) = io { db.lessons().delete(l) }
+    fun saveLesson(l: Lesson, atts: List<Attachment>? = null) = io {
+        val id = if (l.id == 0L) db.lessons().upsert(l) else { db.lessons().upsert(l); l.id }
+        if (atts != null) syncAttachments(Attachment.LESSON, id, atts)
+    }
+
+    /** Remplace les pièces jointes d'un devoir / contenu par la liste donnée. */
+    private suspend fun syncAttachments(type: Int, ownerId: Long, atts: List<Attachment>) {
+        db.attachments().deleteFor(type, ownerId)
+        db.attachments().insertAll(atts.map { it.copy(id = 0, ownerType = type, ownerId = ownerId) })
+    }
+    fun deleteLesson(l: Lesson) = io { db.lessons().delete(l); db.attachments().deleteFor(Attachment.LESSON, l.id) }
+
+    // Pièces jointes, casier numérique, rencontres
+    fun saveAttachment(a: Attachment) = io { db.attachments().upsert(a) }
+    fun deleteAttachment(a: Attachment) = io { db.attachments().delete(a) }
+    fun saveDocument(d: SchoolDocument) = io { db.documents().upsert(d) }
+    fun deleteDocument(d: SchoolDocument) = io { db.documents().delete(d) }
+    fun saveMeeting(m: Meeting) = io { db.meetings().upsert(m) }
+    fun deleteMeeting(m: Meeting) = io { db.meetings().delete(m) }
 
     // Vie scolaire
     fun saveEvent(e: SchoolEvent) = io { db.events().upsert(e) }
@@ -112,7 +152,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun sendMessage(conversationId: Long, text: String, fromMe: Boolean) = io {
         db.chat().upsert(ChatMessage(conversationId = conversationId, fromMe = fromMe, text = text, sentAt = System.currentTimeMillis()))
         // Un message reçu rend la discussion « non lue »
-        if (!fromMe) db.conversations().setRead(conversationId, false)
+        if (!fromMe) {
+            db.conversations().setRead(conversationId, false)
+            if (profile.value.notifMessages) {
+                val c = db.conversations().list().firstOrNull { it.id == conversationId }
+                fr.notepro.app.notif.Notifier.newMessage(getApplication(), c?.participant ?: "Notepro", text)
+            }
+        }
     }
     fun deleteMessage(m: ChatMessage) = io { db.chat().delete(m) }
     fun markConversationRead(id: Long) = io { db.conversations().setRead(id, true) }
