@@ -88,7 +88,8 @@ Sans la même clé, une nouvelle version ne peut pas s'installer par-dessus l'an
 2. Compiler, puis créer la release :
 
 ```bash
-gh release create v1.6 app/build/outputs/apk/release/app-release.apk#Notepro.apk --title "Notepro 1.6"
+cp app/build/outputs/apk/release/app-release.apk Notepro.apk
+gh release create v1.6 Notepro.apk --title "Notepro 1.6"
 ```
 
 ### Conserver les données entre les versions
