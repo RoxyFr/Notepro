@@ -53,12 +53,12 @@ private val capsKb = KeyboardOptions(capitalization = KeyboardCapitalization.Sen
 fun NavBox(label: String, onPrev: () -> Unit, onNext: () -> Unit, onLabel: () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 10.dp)
-            .clip(RoundedCornerShape(4.dp)).background(CardSurface)
-            .border(1.dp, CardBorder, RoundedCornerShape(4.dp)).height(46.dp),
+            .clip(RoundedCornerShape(4.dp)).background(Background)
+            .border(1.dp, FieldBorder, RoundedCornerShape(4.dp)).height(46.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onPrev) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Précédent", tint = TextMain) }
-        Text(label, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextMain, textAlign = TextAlign.Center,
+        Text(label, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = TextMain.copy(alpha = .85f), textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f).clickable(onClick = onLabel))
         IconButton(onClick = onNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Suivant", tint = TextMain) }
     }

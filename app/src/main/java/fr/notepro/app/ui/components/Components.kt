@@ -169,11 +169,8 @@ fun ScreenScaffold(
 
 @Composable
 fun AddFab(text: String = "Ajouter", onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
-        onClick = onClick, containerColor = Green, contentColor = Color.White,
-        icon = { Icon(Icons.Default.Add, null) }, text = { Text(text, fontWeight = FontWeight.Bold) },
-        shape = RoundedCornerShape(28.dp),
-    )
+    // Bouton rond « + » façon Pronote (le texte sert de description)
+    fr.notepro.app.ui.screens.RoundFab(text, onClick)
 }
 
 // ---------------------------------------------------------------- Sections façon page d'accueil
@@ -310,11 +307,7 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, trailing: String?
 
 @Composable
 fun EmptyState(text: String, icon: ImageVector = Icons.Default.Inbox, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, null, tint = Track, modifier = Modifier.size(40.dp))
-        Spacer(Modifier.height(8.dp))
-        Text(text, color = TextSoft, textAlign = TextAlign.Center)
-    }
+    EmptyIllustration(text.substringBefore("\n"), modifier.padding(bottom = 12.dp))
 }
 
 @Composable

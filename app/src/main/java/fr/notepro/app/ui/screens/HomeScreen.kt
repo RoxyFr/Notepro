@@ -51,7 +51,12 @@ fun HomeScreen() {
     val today = LocalDate.now()
 
     val banner = infos.filter { it.important && !it.read }.maxByOrNull { it.date }
-    val todo = homework.filter { it.kind == HomeworkKind.HOMEWORK && it.dueDate in today.toEpochDay()..today.plusDays(7).toEpochDay() }
+    // Semaine en cours (jusqu'au dimanche) ; le week-end, on affiche la semaine suivante
+    val weekEnd = run {
+        val dow = today.dayOfWeek.value // 1 = lundi … 7 = dimanche
+        if (dow >= 6) today.plusDays((14 - dow).toLong()) else today.plusDays((7 - dow).toLong())
+    }
+    val todo = homework.filter { it.kind == HomeworkKind.HOMEWORK && it.dueDate in today.toEpochDay()..weekEnd.toEpochDay() }
     var editMemo by remember { mutableStateOf(false) }
 
     ScreenScaffold(title = "Page d'accueil") { padding ->

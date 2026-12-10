@@ -38,13 +38,17 @@ import java.time.LocalDate
 
 @Composable
 fun NpTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    // Onglets façon Pronote : texte menthe et gros trait sous l'onglet choisi
+    if (tabs.size <= 3) { Box(Modifier.background(Background)) { UnderlineTabs(tabs, selected, onSelect) }; return }
     PrimaryScrollableTabRow(
         selectedTabIndex = selected, containerColor = Background, contentColor = GreenDark, edgePadding = 8.dp,
+        indicator = { TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(selected, matchContentSize = false), width = androidx.compose.ui.unit.Dp.Unspecified, height = 4.dp, color = GreenDark, shape = RoundedCornerShape(0.dp)) },
+        divider = {},
     ) {
         tabs.forEachIndexed { i, t ->
             Tab(selected = i == selected, onClick = { onSelect(i) },
-                text = { Text(t, fontWeight = if (i == selected) FontWeight.Bold else FontWeight.Normal) },
-                selectedContentColor = Green, unselectedContentColor = TextSoft)
+                text = { Text(t, fontSize = 15.5.sp, fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Normal) },
+                selectedContentColor = GreenDark, unselectedContentColor = TextMain)
         }
     }
 }
@@ -58,8 +62,9 @@ fun TextbookScreen(initialTab: Int) {
         actions = { IconButton(onClick = { nav.push(if (tab == 0) "admin/lessons" else "admin/homework") }) { Icon(Icons.Default.Edit, "Modifier") } },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            LaunchedEffect(tab) { if (tab == 1) nav.goTop("homework") }
             NpTabs(listOf("Contenu des cours", "Travail à faire"), tab) { tab = it }
-            if (tab == 0) LessonList() else HomeworkList(showFilter = true)
+            LessonList()
         }
     }
 }
@@ -198,7 +203,7 @@ fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier) {
             Box(Modifier.padding(top = 2.dp).width(4.dp).height(38.dp).clip(RoundedCornerShape(2.dp)).background(refs.color(h.subjectId)))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(refs.name(h.subjectId).uppercase(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextMain, maxLines = 1)
+                Text(refs.name(h.subjectId).uppercase(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = if (h.done) TextMain.copy(alpha = .62f) else TextMain, maxLines = 1)
                 val given = LocalDate.ofEpochDay(h.givenDate)
                 Text("Donné le ${given.format(java.time.format.DateTimeFormatter.ofPattern("EEE dd MMM", fr))} [${(h.dueDate - h.givenDate).coerceAtLeast(0)} Jours]",
                     fontSize = 14.5.sp, color = TextSoft)
@@ -207,8 +212,8 @@ fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier) {
                 Text(if (h.done) "Fait" else "Non Fait", color = Color(0xFFCFE6FF), fontSize = 14.sp)
             }
         }
-        if (h.title.isNotBlank()) Text(h.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
-        Text(h.description, fontSize = 15.5.sp, color = TextMain.copy(alpha = .9f), modifier = Modifier.padding(top = if (h.title.isBlank()) 10.dp else 4.dp))
+        if (h.title.isNotBlank()) Text(h.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (h.done) TextMain.copy(alpha = .62f) else TextMain, modifier = Modifier.padding(top = 10.dp))
+        Text(h.description, fontSize = 15.5.sp, color = TextMain.copy(alpha = if (h.done) .62f else .92f), modifier = Modifier.padding(top = if (h.title.isBlank()) 10.dp else 4.dp))
         if (h.durationMin > 0) Text("Durée estimée : ${h.durationMin} min", fontSize = 13.sp, color = TextSoft, modifier = Modifier.padding(top = 4.dp))
         AttachmentChips(atts.filter { it.ownerType == Attachment.HOMEWORK && it.ownerId == h.id })
         Spacer(Modifier.height(10.dp))
@@ -227,7 +232,7 @@ fun HomeworkScreen() {
     val nav = LocalAppNav.current
     ScreenScaffold(
         title = "Travail à faire",
-        fab = { AddFab("Devoir") { nav.push("admin/homework/0") } },
+        fab = { RoundFab("Ajouter un devoir") { nav.push("admin/homework/0") } },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) { HomeworkList(showFilter = true) }
     }
