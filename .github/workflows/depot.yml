@@ -1,0 +1,71 @@
+name: Mise à jour du dépôt
+
+# Se lance quand la page du dépôt ou l'APK est modifié (par exemple depuis Pages CMS).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "contenu/**"
+      - "telechargement/**"
+      - "docs/images/**"
+      - ".github/scripts/**"
+      - ".github/workflows/depot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: depot
+  cancel-in-progress: false
+
+jobs:
+  mise-a-jour:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trouver l'APK et lire sa version
+        id: apk
+        run: |
+          APK=$(python3 -c "import yaml;print((yaml.safe_load(open('contenu/depot.yml')) or {}).get('apk') or '')")
+          echo "chemin=$APK" >> "$GITHUB_OUTPUT"
+          VERSION=""
+          if [ -n "$APK" ] && [ -f "$APK" ]; then
+            AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+            VERSION=$("$AAPT" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
+          fi
+          echo "APK : $APK — version : $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Regénérer le README
+        run: |
+          python3 .github/scripts/generer_readme.py "${{ steps.apk.outputs.version }}"
+          if ! git diff --quiet README.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md
+            git commit -m "README mis à jour depuis contenu/depot.yml"
+            git push
+          fi
+
+      - name: Publier la version (release)
+        if: steps.apk.outputs.version != ''
+        run: |
+          V="${{ steps.apk.outputs.version }}"
+          mkdir -p /tmp/sortie && cp "${{ steps.apk.outputs.chemin }}" /tmp/sortie/Notepro.apk
+          python3 -c "import yaml;print((yaml.safe_load(open('contenu/depot.yml')) or {}).get('nouveautes') or 'Nouvelle version.')" > /tmp/sortie/notes.md
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release download "v$V" -p Notepro.apk -D /tmp/ancien || true
+            if ! cmp -s /tmp/sortie/Notepro.apk /tmp/ancien/Notepro.apk; then
+              gh release upload "v$V" /tmp/sortie/Notepro.apk --clobber
+              echo "APK de la version $V remplacé."
+            else
+              echo "La version $V est déjà publiée avec ce même APK."
+            fi
+          else
+            gh release create "v$V" /tmp/sortie/Notepro.apk --title "Notepro $V" --notes-file /tmp/sortie/notes.md --latest
+            echo "Version $V publiée."
+          fi

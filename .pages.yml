@@ -1,0 +1,93 @@
+media:
+  - name: apk
+    label: Application (APK)
+    input: telechargement
+    output: telechargement
+    extensions: [apk]
+  - name: images
+    label: Images
+    input: docs/images
+    output: docs/images
+    categories: [image]
+
+content:
+  - name: depot
+    label: Page du dépôt
+    description: Tout ce qui s'affiche sur la page GitHub de Notepro. Enregistre, et la page se met à jour toute seule en 1 à 2 minutes.
+    type: file
+    path: contenu/depot.yml
+    fields:
+      - name: titre
+        label: Nom de l'appli
+        type: string
+        required: true
+      - name: slogan
+        label: Phrase d'accroche
+        description: Affichée en gras sous le nom.
+        type: string
+      - name: presentation
+        label: Présentation
+        description: Quelques lignes sous la phrase d'accroche. Mets un mot entre **deux étoiles** pour l'écrire en gras.
+        type: text
+      - name: logo
+        label: Logo
+        type: image
+        options:
+          media: images
+      - name: apk
+        label: Fichier de l'appli (APK)
+        description: "Pour publier une nouvelle version : envoie le nouveau Notepro.apk ici, remplis « Nouveautés », puis Enregistre. Le numéro de version est lu tout seul dans l'APK et la version est publiée automatiquement."
+        type: file
+        options:
+          media: apk
+      - name: nouveautes
+        label: Nouveautés de la version
+        description: "Une ligne par nouveauté, commence chaque ligne par « - »."
+        type: text
+      - name: points_forts
+        label: Points forts
+        description: Les 3 cases côte à côte en haut de la page.
+        type: object
+        list: true
+        fields:
+          - { name: emoji, label: Emoji, type: string }
+          - { name: titre, label: Titre, type: string }
+          - { name: texte, label: Texte, type: text }
+      - name: captures
+        label: Captures d'écran
+        type: object
+        list: true
+        fields:
+          - name: image
+            label: Image
+            type: image
+            options:
+              media: images
+          - { name: legende, label: Légende, type: string }
+      - name: fonctionnalites
+        label: Fonctionnalités
+        description: Le tableau des fonctionnalités. Tu peux ajouter, supprimer ou réordonner les lignes.
+        type: object
+        list: true
+        fields:
+          - { name: emoji, label: Emoji, type: string }
+          - { name: nom, label: Nom, type: string }
+          - { name: description, label: Description, type: string }
+      - name: installation
+        label: Étapes d'installation
+        description: Une étape par ligne, dans l'ordre.
+        type: string
+        list: true
+      - name: avertissement
+        label: Avertissement (encadré)
+        type: text
+      - name: faq
+        label: Questions fréquentes
+        type: object
+        list: true
+        fields:
+          - { name: question, label: Question, type: string }
+          - { name: reponse, label: Réponse, type: text }
+      - name: pied
+        label: Texte en bas de page
+        type: string

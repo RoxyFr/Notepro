@@ -1,0 +1,100 @@
+titre: Notepro
+slogan: Un espace élève façon Pronote, 100 % personnalisable et hors ligne.
+presentation: |-
+  Emploi du temps, notes, devoirs, vie scolaire et agenda : tout se modifie depuis l'appli.
+  Pour **Android** (8.0 et plus), en français. Aucun compte, aucun serveur.
+logo: docs/images/logo.png
+apk: telechargement/Notepro.apk
+nouveautes: |-
+  - « Voir le cours » ouvre la fenêtre « Contenu du cours » (et n'apparaît que s'il y a un contenu).
+  - Sur l'accueil, un devoir coché se replie et affiche « Travail terminé ».
+  - Menu latéral plus proche de Pronote.
+points_forts:
+  - emoji: 🦋
+    titre: Comme le vrai
+    texte: "Mode sombre, bandeau vert arrondi, police Montserrat, page d'accueil en sections : la même allure que l'appli mobile."
+  - emoji: ✏️
+    titre: Tout se modifie
+    texte: "Matières, profs, cours, notes, devoirs, absences, infos, agenda : ajoute, modifie ou supprime directement dans l'appli."
+  - emoji: 🔒
+    titre: Rien ne sort du téléphone
+    texte: "Pas de compte, pas d'internet : tout est stocké sur l'appareil, avec sauvegarde et restauration en fichier."
+captures:
+  - image: docs/images/capture-accueil.png
+    legende: Page d'accueil
+  - image: docs/images/capture-emploi-du-temps.png
+    legende: Emploi du temps
+fonctionnalites:
+  - emoji: 🏠
+    nom: Page d'accueil
+    description: Bandeau d'info, pense-bête, travail à faire, cours du jour, dernières notes, carnet, agenda
+  - emoji: 📅
+    nom: Emploi du temps
+    description: Navigation jour par jour, groupe, salle, étiquettes (Prof. absent, Cours déplacé…), cours passés grisés
+  - emoji: 🗂️
+    nom: Vue semaine
+    description: Grille complète du lundi au vendredi
+  - emoji: 🔁
+    nom: Semaines alternées
+    description: Semaine S1 / S2 ou A / B, au choix dans les paramètres
+  - emoji: 📄
+    nom: Export PDF
+    description: La semaine affichée enregistrée en PDF
+  - emoji: 📝
+    nom: Notes
+    description: Par date ou par matière, moyennes, moyenne de classe, coefficients, notes extrêmes
+  - emoji: 📈
+    nom: Graphiques
+    description: Évolution de la moyenne, élève comparé à la classe par matière
+  - emoji: 📚
+    nom: Cahier de textes
+    description: Travail à faire (cochable), contenu des cours, évaluations, pièces jointes
+  - emoji: 🏫
+    nom: Vie scolaire
+    description: Carnet, absences, retards, punitions, observations, encouragements, dispenses
+  - emoji: 📑
+    nom: Bulletins
+    description: Appréciation par matière, appréciation générale et mention par période
+  - emoji: ✉️
+    nom: Discussions
+    description: Messages avec les profs ou la vie scolaire
+  - emoji: 🍽️
+    nom: Cantine
+    description: Menu de la semaine
+  - emoji: 🗄️
+    nom: Casier numérique
+    description: Circulaires, autorisations, documents de l'établissement
+  - emoji: 🤝
+    nom: Rencontres parents-profs
+    description: Créneaux de rendez-vous (proposé, confirmé, annulé)
+  - emoji: 🔔
+    nom: Notifications
+    description: Nouvelle note, nouveau message, rappel des devoirs pour demain
+  - emoji: 👥
+    nom: Plusieurs comptes
+    description: Compte vide ou modèles prêts à l'emploi, changement de compte depuis le menu
+  - emoji: 📱
+    nom: Widgets
+    description: Cours du jour, travail à faire, dernières notes sur l'écran d'accueil
+  - emoji: 🗓️
+    nom: Agenda
+    description: Vacances, jours fériés, sorties, brevet blanc…
+  - emoji: 🌗
+    nom: Thème
+    description: Auto, sombre ou clair
+  - emoji: 💾
+    nom: Données
+    description: Sauvegarde et restauration en fichier, remise à zéro
+installation:
+  - Sur le téléphone, appuie sur le bouton « Télécharger » en haut de cette page.
+  - Ouvre le fichier Notepro.apk. Si Android le demande, autorise l'installation depuis cette source.
+  - Pour une mise à jour, installe par-dessus l'ancienne version, sans la désinstaller. Tes données sont conservées.
+avertissement: Désinstaller l'appli efface ses données. En cas de doute, fais d'abord Paramètres → Sauvegarder les données.
+faq:
+  - question: Mes données vont-elles disparaître à la mise à jour ?
+    reponse: Non, tant que tu installes par-dessus l'ancienne version. Ne désinstalle pas.
+  - question: Où modifier mes cours ?
+    reponse: Touche un cours puis « Modifier ce cours », ou menu ☰ → Mes données.
+  - question: Comment changer « Semaine S1 / S2 » en « A / B » ?
+    reponse: Paramètres → Mon compte → Nom des semaines.
+pied: Projet personnel. Données fictives, aucun lien avec un service officiel. Police Montserrat sous licence SIL OFL.

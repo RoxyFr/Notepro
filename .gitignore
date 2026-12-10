@@ -9,3 +9,6 @@ keystore/
 # APK : publié en release, pas dans le dépôt
 Notepro.apk
 *.apk
+
+# APK publié depuis Pages CMS (dossier telechargement)
+!telechargement/*.apk
