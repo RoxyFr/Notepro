@@ -45,6 +45,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val attachments = db.attachments().all().state()
     val documents = db.documents().all().state()
     val meetings = db.meetings().all().state()
+    /** Date de la connexion précédente (menu latéral), propre à chaque compte. */
+    val previousLogin: Long = run {
+        val app = getApplication<NoteproApp>()
+        val p = app.getSharedPreferences("accounts", android.content.Context.MODE_PRIVATE)
+        val k = "lastLogin_${app.accountId}"
+        val now = System.currentTimeMillis()
+        val prev = p.getLong(k, now - 86_400_000L)
+        p.edit().putLong(k, now).apply()
+        prev
+    }
     val profile: StateFlow<Profile> = db.settings().all()
         .map { list -> Profile.from(list.associate { it.key to it.value }) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Profile())

@@ -139,7 +139,7 @@ fun HomeScreen() {
 
             // ---------- Carnet de correspondance
             item(key = "carnet") {
-                HomeSection("Carnet de correspondance", onSeeAll = { nav.goTop("absences") }, decor = Icons.Default.EventSeat) {
+                HomeSection("Carnet de correspondance", onSeeAll = { nav.goTop("carnet") }, decor = Icons.Default.EventSeat) {
                     if (events.isEmpty()) Text("Aucun événement", color = TextSoft, modifier = Modifier.padding(horizontal = 18.dp))
                     events.take(4).forEachIndexed { i, e ->
                         if (i > 0) HorizontalDivider(color = DividerColor)
@@ -180,12 +180,7 @@ fun HomeScreen() {
             }
 
             // ---------- Pied de page
-            item(key = "footer") {
-                Column(Modifier.fillMaxWidth().background(if (IsDark) Color(0xFF4B4B4B) else Color(0xFFE4E4E4)).padding(vertical = 18.dp).navigationBarsPadding(),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Notepro — données fictives, 100 % hors ligne", fontSize = 11.sp, color = if (IsDark) Color(0xFFDDDDDD) else TextSoft)
-                }
-            }
+            item(key = "footer") { NoteproFooter() }
         }
     }
 

@@ -339,7 +339,7 @@ fun SettingsScreen() {
             SectionHeader("À propos")
             NpCard {
                 Column(Modifier.padding(14.dp)) {
-                    Text("Notepro 1.9", fontWeight = FontWeight.Bold)
+                    Text("Notepro 1.10", fontWeight = FontWeight.Bold)
                     Text("Application de vie scolaire fictive et personnalisable. Fonctionne entièrement hors ligne : aucune connexion à un établissement, aucun compte. Toutes les données sont stockées uniquement sur cet appareil.", fontSize = 13.sp, color = TextSoft)
                 }
             }

@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android-1.9-3d8a5f?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.9">
+  <img src="https://img.shields.io/badge/Android-1.10-3d8a5f?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.10">
   <img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Jetpack Compose">
   <img src="https://img.shields.io/badge/D%C3%A9p%C3%B4t-Priv%C3%A9-555555?style=for-the-badge" alt="Dépôt privé">
 </p>
@@ -111,7 +111,7 @@ Sans la même clé, une nouvelle version ne peut pas s'installer par-dessus l'an
 
 ```bash
 cp app/build/outputs/apk/release/app-release.apk Notepro.apk
-gh release create v1.9 Notepro.apk --title "Notepro 1.9"
+gh release create v1.10 Notepro.apk --title "Notepro 1.10"
 ```
 
 ### Conserver les données entre les versions

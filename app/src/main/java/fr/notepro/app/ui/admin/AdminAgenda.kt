@@ -23,35 +23,6 @@ import fr.notepro.app.ui.theme.*
 import fr.notepro.app.util.*
 import java.time.LocalDate
 
-/** Rubrique « Agenda » (consultation). */
-@Composable
-fun AgendaScreen() {
-    val vm = LocalVm.current
-    val nav = LocalAppNav.current
-    val agenda by vm.agenda.collectAsStateWithLifecycle()
-    val today = LocalDate.now().toEpochDay()
-    val upcoming = agenda.filter { it.endDate >= today }.sortedBy { it.startDate }
-    val past = agenda.filter { it.endDate < today }.sortedByDescending { it.startDate }
-    ScreenScaffold(title = "Agenda", actions = {
-        IconButton(onClick = { nav.push("admin/agenda") }) { Icon(Icons.Default.Edit, "Modifier l'agenda") }
-    }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).background(Gap), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 10.dp)) {
-            item {
-                HomeSection("À venir", decor = Icons.Default.Event) {
-                    if (upcoming.isEmpty()) EmptyState("Aucun événement à venir", Icons.Default.Event)
-                    upcoming.forEachIndexed { i, a -> AgendaRow(a, i) { nav.push("admin/agenda/${a.id}") } }
-                }
-            }
-            if (past.isNotEmpty()) item {
-                HomeSection("Passés") {
-                    past.forEach { a -> AgendaRow(a, 2) { nav.push("admin/agenda/${a.id}") } }
-                }
-            }
-            item { Spacer(Modifier.navigationBarsPadding().height(16.dp)) }
-        }
-    }
-}
-
 /** Liste d'administration de l'agenda. */
 @Composable
 fun AdminAgendaScreen() {

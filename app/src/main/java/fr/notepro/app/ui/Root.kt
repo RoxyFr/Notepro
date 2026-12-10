@@ -59,32 +59,29 @@ class AppNav(val controller: NavHostController, val openDrawer: () -> Unit) {
 val LocalAppNav = staticCompositionLocalOf<AppNav> { error("AppNav non fourni") }
 val LocalVm = staticCompositionLocalOf<AppViewModel> { error("ViewModel non fourni") }
 
-private data class MenuEntry(val label: String, val icon: ImageVector, val route: String, val children: List<Pair<String, String>> = emptyList())
+private data class MenuEntry(val label: String, val route: String, val children: List<Pair<String, String>> = emptyList())
 
 private val MENU = listOf(
-    MenuEntry("Page d'accueil", Icons.Default.Home, "home"),
-    MenuEntry("Emploi du temps", Icons.Default.CalendarMonth, "timetable"),
-    MenuEntry("Cahier de textes", Icons.AutoMirrored.Filled.MenuBook, "textbook/0", listOf("Contenu des cours" to "textbook/0", "Travail à faire" to "textbook/1")),
-    MenuEntry("Travail à faire", Icons.AutoMirrored.Filled.Assignment, "homework"),
-    MenuEntry("Notes", Icons.Default.Grade, "grades/0", listOf("Détail des notes" to "grades/0", "Par date" to "grades/1", "Moyennes" to "grades/2", "Graphiques" to "grades/3", "Évaluations à venir" to "evaluations")),
-    MenuEntry("Bulletins", Icons.Default.Description, "bulletins"),
-    MenuEntry("Matières", Icons.Default.Category, "subjects"),
-    MenuEntry("Absences", Icons.Default.EventBusy, "absences"),
-    MenuEntry("Vie scolaire", Icons.Default.Groups, "schoollife/0", listOf("Récapitulatif" to "schoollife/0", "Punitions" to "schoollife/1", "Observations" to "schoollife/2", "Encouragements" to "schoollife/3", "Dispenses" to "schoollife/4")),
-    MenuEntry("Agenda", Icons.Default.Event, "agenda"),
-    MenuEntry("Messagerie", Icons.Default.Forum, "messages"),
-    MenuEntry("Menu de la cantine", Icons.Default.Restaurant, "canteen"),
-    MenuEntry("Casier numérique", Icons.Default.FolderOpen, "documents"),
-    MenuEntry("Rencontres parents-profs", Icons.Default.Handshake, "meetings"),
-    MenuEntry("Informations", Icons.Default.Campaign, "infos"),
-    MenuEntry("Personnalisation", Icons.Default.Tune, "admin", listOf(
-        "Vue d'ensemble" to "admin", "Profil de l'élève" to "admin/profile", "Matières" to "admin/subjects",
-        "Professeurs" to "admin/teachers", "Emploi du temps" to "admin/courses", "Devoirs et évaluations" to "admin/homework",
-        "Notes" to "admin/grades", "Contenu des cours" to "admin/lessons", "Absences et vie scolaire" to "admin/events",
-        
-        "Informations" to "admin/infos", "Agenda" to "admin/agenda", "Bulletins" to "bulletins", "Menu de la cantine" to "canteen", "Messagerie" to "messages",
+    MenuEntry("Page d'accueil", "home"),
+    MenuEntry("Emploi du temps", "timetable"),
+    MenuEntry("Cahier de textes", "textbook/0", listOf("Contenu des cours" to "textbook/0", "Travail à faire" to "homework", "Évaluations à venir" to "evaluations")),
+    MenuEntry("Vie scolaire", "carnet", listOf(
+        "Equipe pédagogique" to "admin/teachers", "Carnet" to "carnet", "Absences et retards" to "absences",
+        "Punitions" to "schoollife/1", "Observations" to "schoollife/2", "Encouragements" to "schoollife/3", "Dispenses" to "schoollife/4",
+        "Menu de la cantine" to "canteen",
     )),
-    MenuEntry("Paramètres", Icons.Default.Settings, "settings"),
+    MenuEntry("Notes", "grades/0", listOf("Détail des notes" to "grades/0", "Par date" to "grades/1", "Moyennes" to "grades/2", "Graphiques" to "grades/3", "Bulletins" to "bulletins", "Matières" to "subjects")),
+    MenuEntry("Communication", "messages", listOf(
+        "Discussions" to "messages", "Informations et sondages" to "infos", "Agenda" to "agenda",
+        "Casier numérique" to "documents", "Rencontres parents-profs" to "meetings",
+    )),
+    MenuEntry("Mes données", "admin", listOf(
+        "Mon profil" to "admin/profile", "Personnalisation" to "admin", "Matières" to "admin/subjects", "Professeurs" to "admin/teachers",
+        "Emploi du temps" to "admin/courses", "Devoirs et évaluations" to "admin/homework", "Notes" to "admin/grades",
+        "Contenu des cours" to "admin/lessons", "Absences et vie scolaire" to "admin/events", "Informations" to "admin/infos",
+        "Agenda" to "admin/agenda", "Paramètres" to "settings",
+    )),
+    MenuEntry("Changer de compte", "login"),
 )
 
 @Composable
@@ -125,9 +122,9 @@ fun NoteproRoot(vm: AppViewModel) {
                 gesturesEnabled = drawerState.isOpen,
                 drawerContent = {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        DrawerContent(vm, currentRoute) { route ->
+                        DrawerContent(vm, currentRoute, onClose = { scope.launch { drawerState.close() } }) { route ->
                             scope.launch { drawerState.close() }
-                            nav.goTop(route)
+                            if (route == "login") vm.openRoute.value = "login" else nav.goTop(route)
                         }
                     }
                 },
@@ -154,69 +151,88 @@ private fun routeOf(e: NavBackStackEntry): String {
 }
 
 @Composable
-private fun DrawerContent(vm: AppViewModel, currentRoute: String, onNavigate: (String) -> Unit) {
+private fun DrawerContent(vm: AppViewModel, currentRoute: String, onClose: () -> Unit, onNavigate: (String) -> Unit) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val infos by vm.infos.collectAsStateWithLifecycle()
     val unread = infos.count { !it.read }
-    ModalDrawerSheet(windowInsets = WindowInsets(0), drawerContainerColor = Background, drawerShape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp), modifier = Modifier.width(300.dp)) {
-        Column(
-            Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(bottomStart = 18.dp))
-                .background(Green).statusBarsPadding().padding(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                fr.notepro.app.ui.components.Avatar(56.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(profile.studentName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(listOf(profile.className, profile.schoolName).filter { it.isNotBlank() }.joinToString(" • "), color = Color.White.copy(alpha = .9f), fontSize = 13.sp)
-                    Text("Espace élève", color = Color.White.copy(alpha = .75f), fontSize = 12.sp)
+    val panel = if (IsDark) Color(0xFF4B4B4B) else Color(0xFFF7F7F7)
+    val onPanel = if (IsDark) Color.White else Color(0xFF2B2B2B)
+    val strip = if (IsDark) Color(0xFFDCDCDC) else Color(0xFFE6E6E6)
+    val stripIcon = Color(0xFF3C3C3C)
+    val last = remember { java.time.Instant.ofEpochMilli(vm.previousLogin).atZone(java.time.ZoneId.systemDefault()) }
+    ModalDrawerSheet(windowInsets = WindowInsets(0), drawerContainerColor = panel, drawerShape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp), modifier = Modifier.width(330.dp)) {
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).fillMaxHeight().background(panel)) {
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        fr.notepro.app.ui.components.Avatar(42.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(profile.studentName + if (profile.className.isNotBlank()) " (${profile.className})" else "",
+                            color = onPanel, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 18.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    if (profile.schoolName.isNotBlank()) Text(profile.schoolName.uppercase(), color = onPanel, fontSize = 13.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Précédente connexion le :", color = onPanel, fontSize = 13.sp)
+                    Text(last.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM 'à' HH'h'mm", java.util.Locale.FRENCH)),
+                        color = onPanel, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
-                Image(painterResource(R.drawable.logo_app), "Notepro", Modifier.size(34.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)))
-            }
-        }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
-            MENU.forEach { entry ->
-                val activeTop = currentRoute == entry.route || entry.children.any { it.second == currentRoute } ||
-                    (entry.route == "admin" && currentRoute.startsWith("admin"))
-                var expanded by remember { mutableStateOf(activeTop && entry.children.isNotEmpty()) }
-                val rotation by androidx.compose.animation.core.animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
-                Row(
-                    Modifier.fillMaxWidth()
-                        .background(if (activeTop && entry.children.isEmpty()) GreenLight else Color.Transparent)
-                        .clickable { if (entry.children.isEmpty()) onNavigate(entry.route) else expanded = !expanded }
-                        .padding(horizontal = 18.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(entry.icon, null, tint = if (activeTop) Green else TextSoft, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(18.dp))
-                    Text(entry.label, fontSize = 15.sp, fontWeight = if (activeTop) FontWeight.Bold else FontWeight.Normal,
-                        color = if (activeTop) GreenDark else TextMain, modifier = Modifier.weight(1f))
-                    if (entry.route == "infos" && unread > 0) {
-                        Box(Modifier.clip(CircleShape).background(Danger).padding(horizontal = 7.dp, vertical = 1.dp)) {
-                            Text("$unread", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                HorizontalDivider(color = onPanel.copy(alpha = .35f))
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+                    MENU.forEach { entry ->
+                        val activeTop = currentRoute == entry.route || entry.children.any { it.second == currentRoute }
+                        var expanded by remember { mutableStateOf(activeTop && entry.children.isNotEmpty()) }
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clickable { if (entry.children.isEmpty()) onNavigate(entry.route) else expanded = !expanded }
+                                .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(entry.label, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                                color = if (activeTop && entry.children.isEmpty()) GreenDark else onPanel, modifier = Modifier.weight(1f))
+                            if (entry.route == "messages" && unread > 0) {
+                                Box(Modifier.clip(CircleShape).background(Danger).padding(horizontal = 7.dp, vertical = 1.dp)) {
+                                    Text("$unread", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            if (entry.children.isNotEmpty())
+                                Icon(if (expanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown, null, tint = onPanel, modifier = Modifier.size(28.dp))
+                        }
+                        AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                            Column(Modifier.fillMaxWidth()) {
+                                entry.children.forEach { (label, route) ->
+                                    val active = currentRoute == route
+                                    Text(
+                                        label + if (route == "infos" && unread > 0) "  ($unread)" else "", fontSize = 15.sp,
+                                        color = if (active) GreenDark else onPanel.copy(alpha = .92f),
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                        modifier = Modifier.fillMaxWidth().clickable { onNavigate(route) }
+                                            .padding(start = 32.dp, top = 9.dp, bottom = 9.dp, end = 16.dp),
+                                    )
+                                }
+                            }
                         }
                     }
-                    if (entry.children.isNotEmpty()) Icon(Icons.Default.ExpandMore, null, tint = TextSoft, modifier = Modifier.rotate(rotation))
+                    Spacer(Modifier.height(12.dp))
+                    Text("Notepro 1.10 — données fictives, 100 % hors ligne", color = onPanel.copy(alpha = .6f), fontSize = 11.sp,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+                    Spacer(Modifier.navigationBarsPadding())
                 }
-                AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                    Column(Modifier.fillMaxWidth().background(SurfaceAlt)) {
-                        entry.children.forEach { (label, route) ->
-                            val active = currentRoute == route
-                            Text(
-                                label, fontSize = 14.sp, color = if (active) GreenDark else TextMain,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.fillMaxWidth().clickable { onNavigate(route) }
-                                    .background(if (active) GreenLight else Color.Transparent)
-                                    .padding(start = 58.dp, top = 11.dp, bottom = 11.dp, end = 16.dp),
-                            )
-                        }
-                    }
-                }
-                if (entry.route == "infos") HorizontalDivider(Modifier.padding(vertical = 4.dp), color = CardBorder)
             }
-            Spacer(Modifier.height(12.dp))
-            Text("Notepro 1.9 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
-            Spacer(Modifier.navigationBarsPadding())
+            // Bande d'icônes à droite
+            Column(Modifier.width(62.dp).fillMaxHeight().background(strip).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                IconButton(onClick = onClose, modifier = Modifier.padding(top = 18.dp)) { fr.notepro.app.ui.components.MenuGlyph(stripIcon) }
+                HorizontalDivider(Modifier.padding(vertical = 10.dp).width(34.dp), thickness = 2.dp, color = Color(0xFFAAAAAA))
+                IconButton(onClick = { onNavigate("home") }) { Icon(Icons.Default.Home, "Page d'accueil", tint = stripIcon, modifier = Modifier.size(30.dp)) }
+                HorizontalDivider(Modifier.padding(vertical = 10.dp).width(34.dp), thickness = 2.dp, color = Color(0xFFAAAAAA))
+                IconButton(onClick = { onNavigate("admin/profile") }) { Icon(Icons.Default.Badge, "Mon profil", tint = stripIcon, modifier = Modifier.size(32.dp)) }
+                Spacer(Modifier.weight(1f))
+                HorizontalDivider(Modifier.padding(vertical = 10.dp).width(34.dp), thickness = 2.dp, color = Color(0xFFAAAAAA))
+                IconButton(onClick = { onNavigate("login") }, modifier = Modifier.padding(bottom = 16.dp)) {
+                    Icon(Icons.Default.PowerSettingsNew, "Se déconnecter", tint = stripIcon, modifier = Modifier.size(34.dp))
+                }
+            }
         }
     }
 }
@@ -241,6 +257,8 @@ private fun AppNavHost(controller: NavHostController) {
         composable("subjects") { SubjectsScreen() }
         composable("subject/{id}", idArg) { SubjectDetailScreen(it.arguments?.getLong("id") ?: 0) }
         composable("absences") { AbsencesScreen() }
+        composable("carnet") { CarnetScreen() }
+        composable("carnet/{type}", listOf(navArgument("type") { type = NavType.IntType })) { CarnetDetailScreen(it.arguments?.getInt("type") ?: 0) }
         composable("schoollife/{tab}", tabArg) { SchoolLifeScreen(it.arguments?.getInt("tab") ?: 0) }
         composable("infos") { InfosScreen() }
         composable("info/{id}", idArg) { InfoDetailScreen(it.arguments?.getLong("id") ?: 0) }

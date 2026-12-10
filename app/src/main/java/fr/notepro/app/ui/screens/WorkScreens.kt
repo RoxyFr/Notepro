@@ -1,5 +1,17 @@
 package fr.notepro.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -84,31 +96,107 @@ fun HomeworkList(showFilter: Boolean, subjectId: Long? = null) {
     val nav = LocalAppNav.current
     val refs = rememberRefs()
     val homework by vm.homework.collectAsStateWithLifecycle()
-    var all by rememberSaveable { mutableStateOf(false) }
+    val subjects by vm.subjects.collectAsStateWithLifecycle()
+    val atts by vm.attachments.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var week by rememberSaveable { mutableLongStateOf(mondayOf(LocalDate.now()).toEpochDay()) }
+    var subject by rememberSaveable { mutableStateOf<Long?>(subjectId) }
+    var theme by rememberSaveable { mutableStateOf<String?>(null) }
+    var showTodo by rememberSaveable { mutableStateOf(true) }
+    var showDone by rememberSaveable { mutableStateOf(true) }
     val today = LocalDate.now().toEpochDay()
-    val list = homework.filter { it.kind == HomeworkKind.HOMEWORK && (subjectId == null || it.subjectId == subjectId) }
-        .filter { all || (it.dueDate >= today) }
+    val base = homework.filter { it.kind == HomeworkKind.HOMEWORK }
+    val themes = base.map { it.title.trim() }.filter { it.isNotBlank() }.distinct().sorted()
+    val list = base
+        .filter { if (tab == 0) it.dueDate >= today else it.dueDate in week until week + 7 }
+        .filter { subject == null || it.subjectId == subject }
+        .filter { theme == null || it.title.trim() == theme }
+        .filter { (it.done && showDone) || (!it.done && showTodo) }
         .sortedWith(compareBy<Homework> { it.dueDate }.thenBy { it.subjectId })
-    Column {
-        if (showFilter) {
-            val left = homework.count { it.kind == HomeworkKind.HOMEWORK && !it.done && it.dueDate >= today }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                ChipsRow(listOf(false to "À venir", true to "Tout l'historique"), all, { all = it }, Modifier.weight(1f))
-                Text("$left restant(s)", color = TextSoft, fontSize = 12.sp)
+    val fr = java.util.Locale.FRENCH
+    Column(Modifier.fillMaxSize().background(Gap)) {
+        Column(Modifier.fillMaxWidth().shadow(6.dp).background(Background)) {
+            UnderlineTabs(listOf("A venir", "Hebdomadaire"), tab) { tab = it }
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (tab == 1) {
+                    val m = LocalDate.ofEpochDay(week)
+                    val f = m.plusDays(4)
+                    val label = if (m.month == f.month) "du ${m.dayOfMonth} au ${f.dayOfMonth} ${f.format(java.time.format.DateTimeFormatter.ofPattern("MMM", fr))}"
+                        else "du ${m.dayOfMonth} ${m.format(java.time.format.DateTimeFormatter.ofPattern("MMM", fr))} au ${f.dayOfMonth} ${f.format(java.time.format.DateTimeFormatter.ofPattern("MMM", fr))}"
+                    Row(
+                        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(4.dp)).border(1.dp, FieldBorder, RoundedCornerShape(4.dp)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = { week -= 7 }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Semaine précédente", tint = TextMain) }
+                        Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextMain.copy(alpha = .85f),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.weight(1f).clickable { week = mondayOf(LocalDate.now()).toEpochDay() })
+                        IconButton(onClick = { week += 7 }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Semaine suivante", tint = TextMain) }
+                    }
+                }
+                if (subjectId == null) DropBox(
+                    subject?.let { refs.name(it) } ?: "Toutes les matières",
+                    listOf<Pair<Long?, String>>(null to "Toutes les matières") + subjects.map { it.id to it.name },
+                    { subject = it },
+                )
+                DropBox(theme ?: "Tous les thèmes", listOf<Pair<String?, String>>(null to "Tous les thèmes") + themes.map { it to it }, { theme = it })
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                    PillToggle("A faire", Icons.Default.Schedule, showTodo) { showTodo = !showTodo }
+                    PillToggle("Fait", Icons.Default.Check, showDone) { showDone = !showDone }
+                }
             }
         }
-        if (list.isEmpty()) { EmptyState("Aucun travail à faire.", Icons.AutoMirrored.Filled.Assignment); return }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
+        if (list.isEmpty()) {
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { EmptyIllustration("Aucun travail à faire selon les critères choisis") }
+            return@Column
+        }
+        LazyColumn(Modifier.fillMaxSize().background(Gap), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 90.dp)) {
             list.groupBy { it.dueDate }.forEach { (date, items) ->
                 item(key = "d$date") {
-                    SectionHeader(dueLabel(date.day()), trailing = "${items.count { it.done }}/${items.size} fait(s)")
+                    val d = LocalDate.ofEpochDay(date)
+                    Column(Modifier.padding(top = 18.dp, bottom = 4.dp)) {
+                        Text(
+                            androidx.compose.ui.text.buildAnnotatedString {
+                                append("Pour ")
+                                withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = GreenDark)) {
+                                    append(d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE dd MMMM", fr)))
+                                }
+                            }, fontSize = 22.sp, color = GreenDark.copy(alpha = .9f),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        HorizontalDivider(color = TextMain.copy(alpha = .8f))
+                    }
                 }
-                item(key = "c$date") {
-                    NpCard {
-                        items.forEachIndexed { i, h ->
-                            if (i > 0) HorizontalDivider(color = DividerColor)
-                            HomeworkRow(h, refs, onToggle = { vm.setHomeworkDone(h.id, it) }, onClick = { nav.push("admin/homework/${h.id}") })
+                items.forEachIndexed { i, h ->
+                    item(key = h.id) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                            Row(Modifier.fillMaxWidth().clickable { nav.push("admin/homework/${h.id}") }, verticalAlignment = Alignment.Top) {
+                                Box(Modifier.padding(top = 2.dp).width(4.dp).height(38.dp).clip(RoundedCornerShape(2.dp)).background(refs.color(h.subjectId)))
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(refs.name(h.subjectId).uppercase(), fontSize = 16.sp, color = TextMain, maxLines = 1)
+                                    val given = LocalDate.ofEpochDay(h.givenDate)
+                                    Text("Donné le ${given.format(java.time.format.DateTimeFormatter.ofPattern("EEE dd MMM", fr))} [${(h.dueDate - h.givenDate).coerceAtLeast(0)} Jours]",
+                                        fontSize = 14.5.sp, color = TextSoft)
+                                }
+                                if (h.done) Box(Modifier.background(InfoBlue).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                                    Text("Fait", color = Color(0xFFCFE6FF), fontSize = 14.sp)
+                                }
+                            }
+                            if (h.title.isNotBlank()) Text(h.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+                            Text(h.description, fontSize = 15.5.sp, color = TextMain.copy(alpha = .9f), modifier = Modifier.padding(top = if (h.title.isBlank()) 10.dp else 4.dp))
+                            if (h.durationMin > 0) Text("Durée estimée : ${h.durationMin} min", fontSize = 13.sp, color = TextSoft, modifier = Modifier.padding(top = 4.dp))
+                            AttachmentChips(atts.filter { it.ownerType == Attachment.HOMEWORK && it.ownerId == h.id })
+                            Spacer(Modifier.height(10.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Voir le cours", fontSize = 15.sp, color = TextMain,
+                                    modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Green, RoundedCornerShape(50))
+                                        .clickable { nav.goTop("textbook/0") }.padding(horizontal = 18.dp, vertical = 6.dp))
+                                Spacer(Modifier.weight(1f))
+                                NpCheck(h.done, "J'ai terminé") { vm.setHomeworkDone(h.id, it) }
+                            }
                         }
+                        if (i < items.size - 1) HorizontalDivider(color = FieldBorder)
                     }
                 }
             }
