@@ -153,54 +153,71 @@ fun HomeworkList(showFilter: Boolean, subjectId: Long? = null) {
         LazyColumn(Modifier.fillMaxSize().background(Gap), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 90.dp)) {
             list.groupBy { it.dueDate }.forEach { (date, items) ->
                 item(key = "d$date") {
-                    val d = LocalDate.ofEpochDay(date)
-                    Column(Modifier.padding(top = 18.dp, bottom = 4.dp)) {
-                        Text(
-                            androidx.compose.ui.text.buildAnnotatedString {
-                                append("Pour ")
-                                withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = GreenDark)) {
-                                    append(d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE dd MMMM", fr)))
-                                }
-                            }, fontSize = 22.sp, color = GreenDark.copy(alpha = .9f),
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        HorizontalDivider(color = TextMain.copy(alpha = .8f))
-                    }
+                    DueHeader(date)
                 }
                 items.forEachIndexed { i, h ->
                     item(key = h.id) {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-                            Row(Modifier.fillMaxWidth().clickable { nav.push("admin/homework/${h.id}") }, verticalAlignment = Alignment.Top) {
-                                Box(Modifier.padding(top = 2.dp).width(4.dp).height(38.dp).clip(RoundedCornerShape(2.dp)).background(refs.color(h.subjectId)))
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(refs.name(h.subjectId).uppercase(), fontSize = 16.sp, color = TextMain, maxLines = 1)
-                                    val given = LocalDate.ofEpochDay(h.givenDate)
-                                    Text("Donné le ${given.format(java.time.format.DateTimeFormatter.ofPattern("EEE dd MMM", fr))} [${(h.dueDate - h.givenDate).coerceAtLeast(0)} Jours]",
-                                        fontSize = 14.5.sp, color = TextSoft)
-                                }
-                                if (h.done) Box(Modifier.background(InfoBlue).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                                    Text("Fait", color = Color(0xFFCFE6FF), fontSize = 14.sp)
-                                }
-                            }
-                            if (h.title.isNotBlank()) Text(h.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
-                            Text(h.description, fontSize = 15.5.sp, color = TextMain.copy(alpha = .9f), modifier = Modifier.padding(top = if (h.title.isBlank()) 10.dp else 4.dp))
-                            if (h.durationMin > 0) Text("Durée estimée : ${h.durationMin} min", fontSize = 13.sp, color = TextSoft, modifier = Modifier.padding(top = 4.dp))
-                            AttachmentChips(atts.filter { it.ownerType == Attachment.HOMEWORK && it.ownerId == h.id })
-                            Spacer(Modifier.height(10.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Voir le cours", fontSize = 15.sp, color = TextMain,
-                                    modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Green, RoundedCornerShape(50))
-                                        .clickable { nav.goTop("textbook/0") }.padding(horizontal = 18.dp, vertical = 6.dp))
-                                Spacer(Modifier.weight(1f))
-                                NpCheck(h.done, "J'ai terminé") { vm.setHomeworkDone(h.id, it) }
-                            }
-                        }
+                        HomeworkCard(h, refs)
                         if (i < items.size - 1) HorizontalDivider(color = FieldBorder)
                     }
                 }
             }
             item { Spacer(Modifier.navigationBarsPadding()) }
+        }
+    }
+}
+
+/** En-tête « Pour mardi 08 décembre ». */
+@Composable
+fun DueHeader(date: Long) {
+    val fr = java.util.Locale.FRENCH
+    val d = LocalDate.ofEpochDay(date)
+    Column(Modifier.padding(top = 18.dp, bottom = 4.dp)) {
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                append("Pour ")
+                withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = GreenDark)) {
+                    append(d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE dd MMMM", fr)))
+                }
+            }, fontSize = 22.sp, color = GreenDark.copy(alpha = .9f),
+        )
+        Spacer(Modifier.height(8.dp))
+        HorizontalDivider(color = TextMain.copy(alpha = .8f))
+    }
+}
+
+/** Devoir façon Pronote : matière, « Donné le … [n Jours] », badge Fait / Non Fait, « Voir le cours », « J'ai terminé ». */
+@Composable
+fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier) {
+    val vm = LocalVm.current
+    val nav = LocalAppNav.current
+    val atts by vm.attachments.collectAsStateWithLifecycle()
+    val fr = java.util.Locale.FRENCH
+    Column(modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+        Row(Modifier.fillMaxWidth().clickable { nav.push("admin/homework/${h.id}") }, verticalAlignment = Alignment.Top) {
+            Box(Modifier.padding(top = 2.dp).width(4.dp).height(38.dp).clip(RoundedCornerShape(2.dp)).background(refs.color(h.subjectId)))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(refs.name(h.subjectId).uppercase(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextMain, maxLines = 1)
+                val given = LocalDate.ofEpochDay(h.givenDate)
+                Text("Donné le ${given.format(java.time.format.DateTimeFormatter.ofPattern("EEE dd MMM", fr))} [${(h.dueDate - h.givenDate).coerceAtLeast(0)} Jours]",
+                    fontSize = 14.5.sp, color = TextSoft)
+            }
+            Box(Modifier.background(InfoBlue).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                Text(if (h.done) "Fait" else "Non Fait", color = Color(0xFFCFE6FF), fontSize = 14.sp)
+            }
+        }
+        if (h.title.isNotBlank()) Text(h.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+        Text(h.description, fontSize = 15.5.sp, color = TextMain.copy(alpha = .9f), modifier = Modifier.padding(top = if (h.title.isBlank()) 10.dp else 4.dp))
+        if (h.durationMin > 0) Text("Durée estimée : ${h.durationMin} min", fontSize = 13.sp, color = TextSoft, modifier = Modifier.padding(top = 4.dp))
+        AttachmentChips(atts.filter { it.ownerType == Attachment.HOMEWORK && it.ownerId == h.id })
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Voir le cours", fontSize = 15.sp, color = TextMain,
+                modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Green, RoundedCornerShape(50))
+                    .clickable { nav.goTop("textbook/0") }.padding(horizontal = 18.dp, vertical = 6.dp))
+            Spacer(Modifier.weight(1f))
+            NpCheck(h.done, "J'ai terminé") { vm.setHomeworkDone(h.id, it) }
         }
     }
 }

@@ -106,9 +106,14 @@ fun HomeScreen() {
                         Text("Aucun travail à faire n'a été saisi pour cette semaine", color = TextMain, fontSize = 14.5.sp, textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
                     }
-                    todo.groupBy { it.dueDate }.forEach { (date, list) ->
-                        Text(dueLabel(date.day()), color = GreenDark, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(start = 18.dp, top = 6.dp, bottom = 2.dp))
-                        list.forEach { h -> HomeTodoRow(h, refs) { vm.setHomeworkDone(h.id, it) } }
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        todo.groupBy { it.dueDate }.forEach { (date, list) ->
+                            DueHeader(date)
+                            list.forEachIndexed { i, h ->
+                                HomeworkCard(h, refs)
+                                if (i < list.size - 1) HorizontalDivider(color = FieldBorder)
+                            }
+                        }
                     }
                 }
             }
