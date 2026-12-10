@@ -198,6 +198,8 @@ fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier, collaps
     var showCourse by remember { mutableStateOf(false) }
     if (showCourse) CourseContentSheet(h, refs) { showCourse = false }
     val vm = LocalVm.current
+    val allLessons by vm.lessons.collectAsStateWithLifecycle()
+    val hasCourse = lessonFor(allLessons, h) != null
     val nav = LocalAppNav.current
     val atts by vm.attachments.collectAsStateWithLifecycle()
     val fr = java.util.Locale.FRENCH
@@ -222,7 +224,7 @@ fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier, collaps
         if (!folded) AttachmentChips(atts.filter { it.ownerType == Attachment.HOMEWORK && it.ownerId == h.id })
         Spacer(Modifier.height(if (folded) 4.dp else 10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (!folded) Text("Voir le cours", fontSize = 15.sp, color = TextMain,
+            if (!folded && hasCourse) Text("Voir le cours", fontSize = 15.sp, color = TextMain,
                 modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Green, RoundedCornerShape(50))
                     .clickable { showCourse = true }.padding(horizontal = 18.dp, vertical = 6.dp))
             Spacer(Modifier.weight(1f))
@@ -230,6 +232,11 @@ fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier, collaps
         }
     }
 }
+
+/** Séance de la matière liée au devoir (la plus proche de la date où il a été donné), avec du contenu. */
+fun lessonFor(lessons: List<Lesson>, h: Homework): Lesson? =
+    lessons.filter { it.subjectId == h.subjectId && it.date <= h.dueDate && (it.title.isNotBlank() || it.content.isNotBlank()) }
+        .minByOrNull { kotlin.math.abs(it.date - h.givenDate) }
 
 /** Fenêtre « Contenu du cours » de la séance où le devoir a été donné. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -241,8 +248,7 @@ fun CourseContentSheet(h: Homework, refs: Refs, onClose: () -> Unit) {
     val courses by vm.courses.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val given = LocalDate.ofEpochDay(h.givenDate)
-    val lesson = lessons.filter { it.subjectId == h.subjectId && it.date <= h.dueDate }
-        .minByOrNull { kotlin.math.abs(it.date - h.givenDate) }
+    val lesson = lessonFor(lessons, h)
     val day = lesson?.let { LocalDate.ofEpochDay(it.date) } ?: given
     val course = courses.filter { it.subjectId == h.subjectId && it.occursOn(day, profile) }.minByOrNull { it.startMin }
     val teacher = course?.let { refs.teacherOf(it) }?.ifBlank { null } ?: refs.teacherOfSubject(h.subjectId)
