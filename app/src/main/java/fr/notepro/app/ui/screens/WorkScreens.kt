@@ -193,7 +193,8 @@ fun DueHeader(date: Long) {
 
 /** Devoir façon Pronote : matière, « Donné le … [n Jours] », badge Fait / Non Fait, « Voir le cours », « J'ai terminé ». */
 @Composable
-fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier) {
+fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier, collapseDone: Boolean = false) {
+    val folded = collapseDone && h.done
     val vm = LocalVm.current
     val nav = LocalAppNav.current
     val atts by vm.attachments.collectAsStateWithLifecycle()
@@ -212,13 +213,14 @@ fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier) {
                 Text(if (h.done) "Fait" else "Non Fait", color = Color(0xFFCFE6FF), fontSize = 14.sp)
             }
         }
-        if (h.title.isNotBlank()) Text(h.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (h.done) TextMain.copy(alpha = .62f) else TextMain, modifier = Modifier.padding(top = 10.dp))
-        Text(h.description, fontSize = 15.5.sp, color = TextMain.copy(alpha = if (h.done) .62f else .92f), modifier = Modifier.padding(top = if (h.title.isBlank()) 10.dp else 4.dp))
-        if (h.durationMin > 0) Text("Durée estimée : ${h.durationMin} min", fontSize = 13.sp, color = TextSoft, modifier = Modifier.padding(top = 4.dp))
-        AttachmentChips(atts.filter { it.ownerType == Attachment.HOMEWORK && it.ownerId == h.id })
-        Spacer(Modifier.height(10.dp))
+        if (folded) Text("Travail terminé", fontSize = 15.sp, color = TextMain.copy(alpha = .55f), modifier = Modifier.padding(top = 10.dp))
+        if (!folded && h.title.isNotBlank()) Text(h.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (h.done) TextMain.copy(alpha = .62f) else TextMain, modifier = Modifier.padding(top = 10.dp))
+        if (!folded) Text(h.description, fontSize = 15.5.sp, color = TextMain.copy(alpha = if (h.done) .62f else .92f), modifier = Modifier.padding(top = if (h.title.isBlank()) 10.dp else 4.dp))
+        if (!folded && h.durationMin > 0) Text("Durée estimée : ${h.durationMin} min", fontSize = 13.sp, color = TextSoft, modifier = Modifier.padding(top = 4.dp))
+        if (!folded) AttachmentChips(atts.filter { it.ownerType == Attachment.HOMEWORK && it.ownerId == h.id })
+        Spacer(Modifier.height(if (folded) 4.dp else 10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Voir le cours", fontSize = 15.sp, color = TextMain,
+            if (!folded) Text("Voir le cours", fontSize = 15.sp, color = TextMain,
                 modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Green, RoundedCornerShape(50))
                     .clickable { nav.goTop("textbook/0") }.padding(horizontal = 18.dp, vertical = 6.dp))
             Spacer(Modifier.weight(1f))

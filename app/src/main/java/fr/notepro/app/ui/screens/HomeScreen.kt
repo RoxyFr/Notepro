@@ -115,7 +115,7 @@ fun HomeScreen() {
                         todo.groupBy { it.dueDate }.forEach { (date, list) ->
                             DueHeader(date)
                             list.forEachIndexed { i, h ->
-                                HomeworkCard(h, refs)
+                                HomeworkCard(h, refs, collapseDone = true)
                                 if (i < list.size - 1) HorizontalDivider(color = FieldBorder)
                             }
                         }
