@@ -62,7 +62,6 @@ val LocalVm = staticCompositionLocalOf<AppViewModel> { error("ViewModel non four
 private data class MenuEntry(val label: String, val route: String, val children: List<Pair<String, String>> = emptyList())
 
 private val MENU = listOf(
-    MenuEntry("Page d'accueil", "home"),
     MenuEntry("Emploi du temps", "timetable"),
     MenuEntry("Cahier de textes", "textbook/0", listOf("Contenu des cours" to "textbook/0", "Travail à faire" to "homework", "Évaluations à venir" to "evaluations")),
     MenuEntry("Vie scolaire", "carnet", listOf(
@@ -165,58 +164,50 @@ private fun DrawerContent(vm: AppViewModel, currentRoute: String, onClose: () ->
             Column(Modifier.weight(1f).fillMaxHeight().background(panel)) {
                 Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        fr.notepro.app.ui.components.Avatar(42.dp)
+                        fr.notepro.app.ui.components.Avatar(40.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(profile.studentName + if (profile.className.isNotBlank()) " (${profile.className})" else "",
-                            color = onPanel, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 18.sp)
+                            color = onPanel, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 17.sp)
                     }
-                    Spacer(Modifier.height(10.dp))
-                    if (profile.schoolName.isNotBlank()) Text(profile.schoolName.uppercase(), color = onPanel, fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    if (profile.schoolName.isNotBlank()) Text(profile.schoolName.uppercase(), color = onPanel, fontSize = 12.5.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text("Précédente connexion le :", color = onPanel, fontSize = 13.sp)
+                    Text("Précédente connexion le :", color = onPanel, fontSize = 12.5.sp)
                     Text(last.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM 'à' HH'h'mm", java.util.Locale.FRENCH)),
-                        color = onPanel, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        color = onPanel, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 }
                 HorizontalDivider(color = onPanel.copy(alpha = .35f))
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
                     MENU.forEach { entry ->
                         val activeTop = currentRoute == entry.route || entry.children.any { it.second == currentRoute }
                         var expanded by remember { mutableStateOf(activeTop && entry.children.isNotEmpty()) }
                         Row(
                             Modifier.fillMaxWidth()
                                 .clickable { if (entry.children.isEmpty()) onNavigate(entry.route) else expanded = !expanded }
-                                .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+                                .padding(start = 18.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(entry.label, fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                                color = if (activeTop && entry.children.isEmpty()) GreenDark else onPanel, modifier = Modifier.weight(1f))
-                            if (entry.route == "messages" && unread > 0) {
-                                Box(Modifier.clip(CircleShape).background(Danger).padding(horizontal = 7.dp, vertical = 1.dp)) {
-                                    Text("$unread", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
-                                Spacer(Modifier.width(6.dp))
-                            }
+                            Text(entry.label, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                                color = onPanel, modifier = Modifier.weight(1f))
                             if (entry.children.isNotEmpty())
-                                Icon(if (expanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown, null, tint = onPanel, modifier = Modifier.size(28.dp))
+                                Icon(if (expanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown, null, tint = onPanel, modifier = Modifier.size(24.dp))
                         }
                         AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                             Column(Modifier.fillMaxWidth()) {
                                 entry.children.forEach { (label, route) ->
                                     val active = currentRoute == route
                                     Text(
-                                        label + if (route == "infos" && unread > 0) "  ($unread)" else "", fontSize = 15.sp,
-                                        color = if (active) GreenDark else onPanel.copy(alpha = .92f),
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                        label + if (route == "infos" && unread > 0) "  ($unread)" else "", fontSize = 14.5.sp,
+                                        color = onPanel.copy(alpha = .92f),
+                                        fontWeight = FontWeight.Normal,
                                         modifier = Modifier.fillMaxWidth().clickable { onNavigate(route) }
-                                            .padding(start = 32.dp, top = 9.dp, bottom = 9.dp, end = 16.dp),
+                                            .padding(start = 30.dp, top = 7.dp, bottom = 7.dp, end = 16.dp),
                                     )
                                 }
                             }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text("Notepro 1.10 — données fictives, 100 % hors ligne", color = onPanel.copy(alpha = .6f), fontSize = 11.sp,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
                     Spacer(Modifier.navigationBarsPadding())
                 }
             }
