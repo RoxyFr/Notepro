@@ -195,6 +195,8 @@ fun DueHeader(date: Long) {
 @Composable
 fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier, collapseDone: Boolean = false) {
     val folded = collapseDone && h.done
+    var showCourse by remember { mutableStateOf(false) }
+    if (showCourse) CourseContentSheet(h, refs) { showCourse = false }
     val vm = LocalVm.current
     val nav = LocalAppNav.current
     val atts by vm.attachments.collectAsStateWithLifecycle()
@@ -222,9 +224,65 @@ fun HomeworkCard(h: Homework, refs: Refs, modifier: Modifier = Modifier, collaps
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (!folded) Text("Voir le cours", fontSize = 15.sp, color = TextMain,
                 modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, Green, RoundedCornerShape(50))
-                    .clickable { nav.goTop("textbook/0") }.padding(horizontal = 18.dp, vertical = 6.dp))
+                    .clickable { showCourse = true }.padding(horizontal = 18.dp, vertical = 6.dp))
             Spacer(Modifier.weight(1f))
             NpCheck(h.done, "J'ai terminé") { vm.setHomeworkDone(h.id, it) }
+        }
+    }
+}
+
+/** Fenêtre « Contenu du cours » de la séance où le devoir a été donné. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CourseContentSheet(h: Homework, refs: Refs, onClose: () -> Unit) {
+    val vm = LocalVm.current
+    val nav = LocalAppNav.current
+    val lessons by vm.lessons.collectAsStateWithLifecycle()
+    val courses by vm.courses.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    val given = LocalDate.ofEpochDay(h.givenDate)
+    val lesson = lessons.filter { it.subjectId == h.subjectId && it.date <= h.dueDate }
+        .minByOrNull { kotlin.math.abs(it.date - h.givenDate) }
+    val day = lesson?.let { LocalDate.ofEpochDay(it.date) } ?: given
+    val course = courses.filter { it.subjectId == h.subjectId && it.occursOn(day, profile) }.minByOrNull { it.startMin }
+    val teacher = course?.let { refs.teacherOf(it) }?.ifBlank { null } ?: refs.teacherOfSubject(h.subjectId)
+    val fr = java.util.Locale.FRENCH
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onClose, sheetState = state, dragHandle = null,
+        containerColor = Background, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+    ) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(.9f).padding(horizontal = 16.dp)) {
+            Text("Contenu du cours", color = GreenDark, fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 28.dp))
+            Row(verticalAlignment = Alignment.Top) {
+                Box(Modifier.padding(top = 2.dp).width(4.dp).height(40.dp).clip(RoundedCornerShape(2.dp)).background(refs.color(h.subjectId)))
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(refs.name(h.subjectId).uppercase(), fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp)
+                    if (teacher.isNotBlank()) Text(teacher, fontSize = 15.5.sp, color = TextMain.copy(alpha = .8f))
+                    Text(day.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", fr)) +
+                        (course?.let { " de ${hmP(it.startMin)} à ${hmP(it.endMin)}" } ?: ""), fontSize = 13.sp, color = TextMain.copy(alpha = .85f))
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                if (lesson == null) {
+                    Text("Aucun contenu de cours n'a été saisi pour cette séance.", fontSize = 15.sp, color = TextSoft)
+                    Text("Ajouter le contenu", color = GreenDark, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 12.dp).clickable { onClose(); nav.push("admin/lesson/0") })
+                } else {
+                    if (lesson.title.isNotBlank()) Text(lesson.title, fontSize = 15.5.sp)
+                    if (lesson.content.isNotBlank()) Text(lesson.content, fontSize = 15.5.sp)
+                    val atts by vm.attachments.collectAsStateWithLifecycle()
+                    AttachmentChips(atts.filter { it.ownerType == Attachment.LESSON && it.ownerId == lesson.id })
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp).navigationBarsPadding(), horizontalArrangement = Arrangement.End) {
+                Text("Fermer", color = GreenDark, fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF00584D)).clickable(onClick = onClose)
+                        .padding(horizontal = 24.dp, vertical = 9.dp))
+            }
         }
     }
 }
