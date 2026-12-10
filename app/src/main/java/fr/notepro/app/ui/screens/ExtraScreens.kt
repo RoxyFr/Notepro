@@ -316,12 +316,22 @@ fun MeetingFormScreen(id: Long) {
 /** Écran « Sélectionnez votre compte » au lancement. Purement visuel : aucun mot de passe. */
 @Composable
 fun LoginScreen(profile: fr.notepro.app.data.Profile, onLogin: (route: String?) -> Unit) {
+    val vm = LocalVm.current
     val activity = LocalContext.current as? android.app.Activity
     androidx.activity.compose.BackHandler { activity?.finish() }
     var loading by remember { mutableStateOf<String?>(null) }   // route à ouvrir ("" = accueil)
-    var menu by remember { mutableStateOf(false) }
-    LaunchedEffect(loading) { loading?.let { kotlinx.coroutines.delay(800); onLogin(it.ifEmpty { null }) } }
+    var busyId by remember { mutableStateOf<Int?>(null) }        // compte en cours d'ouverture
+    var accounts by remember { mutableStateOf(vm.accounts()) }
+    var showNew by remember { mutableStateOf(false) }
+    var toDelete by remember { mutableStateOf<fr.notepro.app.data.Account?>(null) }
+    LaunchedEffect(loading) { loading?.let { kotlinx.coroutines.delay(700); onLogin(it.ifEmpty { null }) } }
     val bg = Color(0xFF262626); val teal = Color(0xFF00897B)
+    val active = vm.accountId
+    fun open(id: Int, route: String = "") {
+        if (loading != null || busyId != null) return
+        busyId = id
+        if (id == active) loading = route else activity?.let { vm.switchAccount(it, id, route) }
+    }
     Box(Modifier.fillMaxSize().background(bg).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}) {
         Column(Modifier.fillMaxSize()) {
             // Bandeau à rayures
@@ -352,39 +362,100 @@ fun LoginScreen(profile: fr.notepro.app.data.Profile, onLogin: (route: String?) 
             }
             Text("Sélectionnez votre compte", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 22.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Row(
-                Modifier.padding(horizontal = 10.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, Color(0xFF8A8A8A), RoundedCornerShape(8.dp))
-                    .clickable(enabled = loading == null) { loading = "" },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.width(5.dp).height(80.dp).background(Color(0xFF2E9E5B)))
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.size(54.dp).clip(CircleShape).background(Color(0xFF3A3A3A)), contentAlignment = Alignment.Center) { Avatar(40.dp) }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                    Text(profile.schoolName.ifBlank { "Mon établissement" }.uppercase(), color = Color.White, fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("Espace Élèves - ${profile.studentName}", color = Color(0xFFBDBDBD), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (loading != null) CircularProgressIndicator(color = teal, strokeWidth = 2.dp, modifier = Modifier.padding(12.dp).size(22.dp))
-                else Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Options", tint = Color(0xFFB2DFDB)) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Se connecter") }, onClick = { menu = false; loading = "" })
-                        DropdownMenuItem(text = { Text("Modifier le compte") }, onClick = { menu = false; loading = "admin/profile" })
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 170.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(accounts, key = { it.id }) { a ->
+                    val isActive = a.id == active
+                    val name = if (isActive) profile.studentName else a.name.ifBlank { "Compte ${a.id + 1}" }
+                    val school = if (isActive) profile.schoolName else a.school
+                    var menu by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, Color(0xFF8A8A8A), RoundedCornerShape(8.dp))
+                            .clickable { open(a.id) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.width(5.dp).height(80.dp).background(if (isActive) Color(0xFF2E9E5B) else Color(0xFF5A5A5A)))
+                        Spacer(Modifier.width(12.dp))
+                        Box(Modifier.size(54.dp).clip(CircleShape).background(Color(0xFF3A3A3A)), contentAlignment = Alignment.Center) {
+                            if (isActive) Avatar(40.dp) else Box(Modifier.size(40.dp).clip(CircleShape).background(Yellow), contentAlignment = Alignment.Center) {
+                                Text(name.split(" ").mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString(""),
+                                    fontWeight = FontWeight.Bold, color = Color(0xFF00584D), fontSize = 14.sp)
+                            }
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                            Text(school.ifBlank { "Mon établissement" }.uppercase(), color = Color.White, fontWeight = FontWeight.Medium,
+                                fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("Espace Élèves - $name", color = Color(0xFFBDBDBD), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (busyId == a.id) CircularProgressIndicator(color = teal, strokeWidth = 2.dp, modifier = Modifier.padding(12.dp).size(22.dp))
+                        else Box {
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Options", tint = Color(0xFFB2DFDB)) }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(text = { Text("Se connecter") }, onClick = { menu = false; open(a.id) })
+                                DropdownMenuItem(text = { Text("Modifier le compte") }, onClick = { menu = false; open(a.id, "admin/profile") })
+                                if (!isActive) DropdownMenuItem(text = { Text("Supprimer le compte", color = Danger) }, onClick = { menu = false; toDelete = a })
+                            }
+                        }
                     }
                 }
             }
         }
         // Paramètres (bas gauche) et ajout de compte (bas droite)
         Box(Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(16.dp).size(48.dp).clip(CircleShape)
-            .background(Color(0xFF004D40)).clickable(enabled = loading == null) { loading = "settings" }, contentAlignment = Alignment.Center) {
+            .background(Color(0xFF004D40)).clickable(enabled = loading == null) { open(active, "settings") }, contentAlignment = Alignment.Center) {
             Icon(Icons.Default.Settings, "Paramètres", tint = Color(0xFF80CBC4), modifier = Modifier.size(28.dp))
         }
-        FloatingActionButton(onClick = { if (loading == null) loading = "admin/profile" }, containerColor = teal, contentColor = Color(0xFF1C1C1C),
+        FloatingActionButton(onClick = { if (loading == null && busyId == null) showNew = true }, containerColor = teal, contentColor = Color(0xFF1C1C1C),
             shape = CircleShape, modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 90.dp).size(64.dp)) {
             Icon(Icons.Default.Add, "Ajouter un compte", modifier = Modifier.size(34.dp))
+        }
+    }
+    if (showNew) NewAccountDialog(onDismiss = { showNew = false }) { template ->
+        showNew = false
+        busyId = -1
+        activity?.let { vm.createAccount(it, template) }
+    }
+    toDelete?.let { a ->
+        ConfirmDialog("Supprimer le compte ?", "Toutes les données de « ${a.name.ifBlank { "ce compte" }} » seront effacées. Cette action est définitive.",
+            onDismiss = { toDelete = null }, onConfirm = { vm.deleteAccount(a.id); accounts = vm.accounts() })
+    }
+}
+
+/** Choix du nouveau compte : vierge ou l'un des modèles. */
+@Composable
+private fun NewAccountDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nouveau compte") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                NewAccountOption(Icons.Default.NoteAdd, "Compte vide", "Aucune donnée : tout est à remplir") { onPick("empty") }
+                Text("Modèles prêts à l'emploi", fontSize = 13.sp, color = TextSoft, modifier = Modifier.padding(top = 6.dp))
+                fr.notepro.app.data.StudentTemplate.MODELS.forEach { t ->
+                    NewAccountOption(if (t.level == 1) Icons.Default.EmojiEvents else Icons.Default.Warning,
+                        "${t.name} — ${t.className}", (if (t.female) "Fille" else "Garçon") + " • " + t.label,
+                        if (t.level == 1) Green else Danger) { onPick(t.key) }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+    )
+}
+
+@Composable
+private fun NewAccountOption(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String, tint: Color = GreenDark, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(1.dp, CardBorder, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = tint)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(sub, fontSize = 12.sp, color = TextSoft)
         }
     }
 }

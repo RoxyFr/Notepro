@@ -51,8 +51,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            repo.seedIfNeeded()
+            val app = getApplication<NoteproApp>()
+            repo.seedIfNeeded(fr.notepro.app.data.Accounts.takeTemplate(app, app.accountId))
             _ready.value = true
+        }
+        // Le nom du compte (écran de connexion) suit le profil
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(profile, _ready) { p, r -> p to r }.collect { (p, r) ->
+                if (r) fr.notepro.app.data.Accounts.update(getApplication(), (getApplication<NoteproApp>()).accountId, p.studentName, p.schoolName, p.className)
+            }
         }
         // Le widget « Cours du jour » suit les modifications de l'emploi du temps
         viewModelScope.launch {
@@ -176,7 +183,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setSetting(key: String, value: String) = io { db.settings().upsert(Setting(key, value)) }
 
     /** Fichier de la photo de profil (conservé lors des mises à jour). */
-    val photoFile get() = java.io.File(getApplication<Application>().filesDir, "photo.jpg")
+    val photoFile get() = java.io.File(getApplication<Application>().filesDir,
+        fr.notepro.app.data.Accounts.photoName(getApplication<NoteproApp>().accountId))
+
+    // Comptes
+    val accountId get() = getApplication<NoteproApp>().accountId
+    fun accounts() = fr.notepro.app.data.Accounts.list(getApplication())
+
+    /** Change de compte puis redémarre l'appli sur la base de ce compte. */
+    fun switchAccount(activity: android.app.Activity, id: Int, route: String = "") {
+        fr.notepro.app.data.Accounts.switchTo(activity, id, route)
+        restart(activity)
+    }
+    fun createAccount(activity: android.app.Activity, template: String) {
+        val id = fr.notepro.app.data.Accounts.create(activity, template)
+        switchAccount(activity, id, if (template == "empty") "admin/profile" else "")
+    }
+    fun deleteAccount(id: Int) = fr.notepro.app.data.Accounts.remove(getApplication(), id)
+
+    private fun restart(activity: android.app.Activity) {
+        val intent = activity.packageManager.getLaunchIntentForPackage(activity.packageName)!!
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        activity.startActivity(intent)
+        activity.finishAffinity()
+        Runtime.getRuntime().exit(0)
+    }
 
     fun setPhoto(uri: Uri?) = io {
         withContext(Dispatchers.IO) {

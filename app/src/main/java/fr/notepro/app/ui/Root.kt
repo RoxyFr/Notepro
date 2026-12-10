@@ -96,9 +96,16 @@ fun NoteproRoot(vm: AppViewModel) {
     val snackbar = remember { SnackbarHostState() }
     val message by vm.messages.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
-    var loggedIn by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // Après un changement de compte, on arrive directement dans l'appli
+    val skip = remember { fr.notepro.app.data.Accounts.takeSkipLogin(ctx) }
+    var loggedIn by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(skip != null) }
+    LaunchedEffect(Unit) { if (!skip.isNullOrEmpty()) vm.openRoute.value = skip }
+    var openLoginForced by remember { androidx.compose.runtime.mutableStateOf(false) }
     val openRoute by vm.openRoute.collectAsStateWithLifecycle()
-    LaunchedEffect(openRoute) { openRoute?.let { nav.goTop(it); vm.openRoute.value = null } }
+    LaunchedEffect(openRoute) {
+        openRoute?.let { if (it == "login") { loggedIn = false; openLoginForced = true } else nav.goTop(it); vm.openRoute.value = null }
+    }
     val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
@@ -129,7 +136,7 @@ fun NoteproRoot(vm: AppViewModel) {
                     Box(Modifier.fillMaxSize()) {
                         AppNavHost(controller)
                         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
-                        if (profile.loginScreen && !loggedIn) fr.notepro.app.ui.screens.LoginScreen(profile) { route ->
+                        if (!loggedIn && (profile.loginScreen || openLoginForced)) fr.notepro.app.ui.screens.LoginScreen(profile) { route ->
                             loggedIn = true
                             route?.let { nav.goTop(it) }
                         }
@@ -208,7 +215,7 @@ private fun DrawerContent(vm: AppViewModel, currentRoute: String, onNavigate: (S
                 if (entry.route == "infos") HorizontalDivider(Modifier.padding(vertical = 4.dp), color = CardBorder)
             }
             Spacer(Modifier.height(12.dp))
-            Text("Notepro 1.8.1 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+            Text("Notepro 1.9 — données fictives, 100 % hors ligne", color = TextSoft, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
             Spacer(Modifier.navigationBarsPadding())
         }
     }

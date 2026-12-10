@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android-1.8.1-3d8a5f?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.8.1">
+  <img src="https://img.shields.io/badge/Android-1.9-3d8a5f?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.9">
   <img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Jetpack Compose">
   <img src="https://img.shields.io/badge/D%C3%A9p%C3%B4t-Priv%C3%A9-555555?style=for-the-badge" alt="Dépôt privé">
 </p>
@@ -72,6 +72,7 @@ Uniquement ce qui fonctionne aujourd'hui. ✅ = disponible sur cette version.
 | 🤝 Rencontres parents-profs | Créneaux de rendez-vous (proposé, confirmé, annulé) | ✅ |
 | 🔔 Notifications | Nouvelle note, nouveau message, devoirs pour demain (rappel à 18h), hors ligne | ✅ |
 | 🔐 Écran de connexion | « Sélectionnez votre compte » au lancement, purement visuel (désactivable) | ✅ |
+| 👥 Plusieurs comptes | Bouton + : compte vide ou 4 modèles (2 garçons, 2 filles ; bon élève ou en difficulté) | ✅ |
 | 📱 Widgets | Cours du jour, Travail à faire, Dernières notes sur l'écran d'accueil | ✅ |
 | 🗓️ Agenda | Vacances, sorties, brevet blanc… | ✅ |
 | 🏖️ Vacances et jours fériés | Aucun cours affiché pendant les vacances (case « Pas de cours » dans l'agenda) | ✅ |
@@ -110,7 +111,7 @@ Sans la même clé, une nouvelle version ne peut pas s'installer par-dessus l'an
 
 ```bash
 cp app/build/outputs/apk/release/app-release.apk Notepro.apk
-gh release create v1.8.1 Notepro.apk --title "Notepro 1.8.1"
+gh release create v1.9 Notepro.apk --title "Notepro 1.9"
 ```
 
 ### Conserver les données entre les versions

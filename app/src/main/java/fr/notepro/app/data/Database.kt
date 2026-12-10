@@ -158,8 +158,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun meetings(): MeetingDao
 
     companion object {
-        fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "notepro.db").addMigrations(MIGRATION_2_3).build()
+        fun create(context: Context, name: String = "notepro.db"): AppDatabase =
+            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_2_3).build()
     }
 }
 

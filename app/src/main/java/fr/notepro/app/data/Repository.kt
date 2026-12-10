@@ -117,19 +117,23 @@ class Repository(val db: AppDatabase) {
         db.attachments().clear(); db.documents().clear(); db.meetings().clear()
     }
 
-    suspend fun resetAll(withDemo: Boolean) {
+    suspend fun resetAll(withDemo: Boolean, template: String? = null) {
+        // On garde le modèle du compte pour « Recharger les données d'exemple »
+        val tpl = template ?: db.settings().list().firstOrNull { it.key == "template" }?.value
         db.withTransaction {
             clearAll()
             db.settings().clear()
-            if (withDemo) SeedData.insert(db)
+            if (withDemo) SeedData.insert(db, StudentTemplate.of(tpl))
+            else db.settings().insertAll(SeedData.emptyProfile().toMap().map { Setting(it.key, it.value) })
             if (withDemo) SeedData.insertV5(db, full = true)
             db.settings().upsert(Setting("seeded", "true")); db.settings().upsert(Setting("seededV4", "true")); db.settings().upsert(Setting("seededV5", "true"))
         }
     }
 
-    suspend fun seedIfNeeded() {
+    /** [template] : "empty" pour un compte vierge, une clé de modèle, ou null (démo par défaut). */
+    suspend fun seedIfNeeded(template: String? = null) {
         val seeded = db.settings().list().any { it.key == "seeded" }
-        if (!seeded) resetAll(withDemo = true)
+        if (!seeded) resetAll(withDemo = template != "empty", template = template?.takeIf { it != "empty" })
         // Mise à jour 1.7 : exemples pour la cantine et la messagerie, une seule fois
         else if (db.settings().list().none { it.key == "seededV4" } && db.canteen().list().isEmpty() && db.conversations().list().isEmpty())
             SeedData.insertExtras(db, withAppraisals = false)

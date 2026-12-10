@@ -300,6 +300,8 @@ fun SettingsScreen() {
                     ChipsRow(listOf("S" to "Semaine S1 / S2", "AB" to "Semaine A / B"), profile.weekNaming, { vm.setSetting("weekNaming", it) })
                 }
                 HorizontalDivider(color = DividerColor)
+                SettingsRow(Icons.Default.SwitchAccount, "Changer de compte", "Créer un compte vide ou un modèle d'élève") { vm.openRoute.value = "login" }
+                HorizontalDivider(color = DividerColor)
                 SettingsRow(Icons.Default.Tune, "Personnalisation", "Modifier l'emploi du temps, les matières, les notes…") { nav.goTop("admin") }
             }
             SectionHeader("Connexion et notifications")
@@ -337,7 +339,7 @@ fun SettingsScreen() {
             SectionHeader("À propos")
             NpCard {
                 Column(Modifier.padding(14.dp)) {
-                    Text("Notepro 1.8.1", fontWeight = FontWeight.Bold)
+                    Text("Notepro 1.9", fontWeight = FontWeight.Bold)
                     Text("Application de vie scolaire fictive et personnalisable. Fonctionne entièrement hors ligne : aucune connexion à un établissement, aucun compte. Toutes les données sont stockées uniquement sur cet appareil.", fontSize = 13.sp, color = TextSoft)
                 }
             }
